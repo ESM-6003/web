@@ -14,9 +14,11 @@ Puesta en marcha:
   - Implementar -> Nueva implementación -> Aplicación web
       Ejecutar como: Yo        Quién tiene acceso: Cualquier persona
   - Copiar la URL .../exec en inscripcion_mesas.html -> MESAS_URL.
+  - El mismo endpoint expone action=actas y action=actas-logo para actas.html.
   - Si se cambia este código hay que crear una NUEVA VERSIÓN de la implementación.
 */
 const SPREADSHEET_ID = '';   // vacío = la planilla donde está pegado el script (o una nueva si es un script suelto)
+const ACTAS_SPREADSHEET_ID = '16Wo-YJotXya0Va4eqqrlehzjqFM49ih3kEhPAjEULWw'; // planilla de inscripciones usada por actas.html
 const FOLDER_ID = '18jUEIL4BKCTau7pUlcN62KVZ_xTHISof';        // Carpeta para guardar comprobantes y fotos
 const SHEET_NAME = 'Mesas';
 const NOTIFY_EMAIL = '';     // opcional: mail de secretaría que recibe copia de cada inscripción
@@ -37,8 +39,95 @@ const LISTAS = {
   pago: ['Efectivo', 'Transferencia'],
 };
 
-function doGet() {
+function doGet(e) {
+  const action = e && e.parameter && e.parameter.action;
+  const callback = e && e.parameter && e.parameter.callback;
+  if (action === 'actas') return respuestaActas_(e.parameter, callback);
+  if (action === 'actas-logo') return respuestaLogoActas_(callback);
   return json_({ ok: true, service: 'inscripcion-mesas' });
+}
+
+function respuestaActas_(parametros, callback) {
+  try {
+    const spreadsheet = SpreadsheetApp.openById(ACTAS_SPREADSHEET_ID);
+    const sheet = spreadsheet.getSheetByName(SHEET_NAME);
+    if (!sheet) throw new Error('No existe la hoja ' + SHEET_NAME + ' en la planilla de inscripciones.');
+    const datos = sheet.getDataRange().getDisplayValues();
+    if (datos.length < 2) return jsonpActas_({ ok: true, grupos: [], filas: [] }, callback);
+
+    const encabezados = datos[0].map(String);
+    const columnas = {};
+    CAMPOS.forEach(campo => {
+      columnas[campo] = encabezados.indexOf(campo);
+      if (columnas[campo] < 0) throw new Error('Falta la columna ' + campo);
+    });
+
+    const registros = datos.slice(1).filter(f => f.some(v => String(v).trim())).map(f => {
+      const carrera = String(f[columnas.carrera] || '').trim();
+      const llamado = llamadoActa_(f[columnas.llamado], carrera);
+      return {
+        legajo: String(f[columnas.legajo] || '').trim(),
+        nombre: String(f[columnas.nombre_apellido] || '').trim(),
+        dni: String(f[columnas.dni] || '').trim(),
+        condicion: String(f[columnas.condicion] || '').trim() || 'Sin condición',
+        llamado: llamado,
+        carrera: carrera,
+        anio: String(f[columnas.anio] || '').trim(),
+        materia: String(f[columnas.materia] || '').trim(),
+      };
+    }).filter(r => r.carrera && r.anio && r.materia && r.legajo);
+
+    const filtros = ['llamado', 'carrera', 'anio', 'materia', 'condicion'];
+    const solicitados = {};
+    filtros.forEach(k => { solicitados[k] = String(parametros[k] || '').trim(); });
+
+    if (filtros.every(k => solicitados[k])) {
+      const filas = registros.filter(r => filtros.every(k => r[k] === solicitados[k]));
+      return jsonpActas_({ ok: true, filas: filas }, callback);
+    }
+
+    const grupos = {};
+    registros.forEach(r => {
+      const grupo = {};
+      filtros.forEach(k => { grupo[k] = r[k]; });
+      grupos[JSON.stringify(grupo)] = grupo;
+    });
+    return jsonpActas_({ ok: true, grupos: Object.keys(grupos).map(k => grupos[k]) }, callback);
+  } catch (err) {
+    console.error('respuestaActas_: ' + String(err && err.stack || err));
+    return jsonpActas_({ ok: false, error: 'No se pudieron leer las inscripciones.' }, callback);
+  }
+}
+
+function respuestaLogoActas_(callback) {
+  try {
+    const blob = DriveApp.getFileById(LOGO_FILE_ID).getBlob();
+    const mime = blob.getContentType() || 'image/png';
+    const data = 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    return jsonpActas_({ ok: true, logo: data }, callback);
+  } catch (err) {
+    console.error('respuestaLogoActas_: ' + String(err && err.stack || err));
+    return jsonpActas_({ ok: false, error: 'No se pudo cargar el logo institucional.' }, callback);
+  }
+}
+
+function llamadoActa_(llamado, carrera) {
+  const valor = String(llamado || '').trim();
+  if (valor) return valor;
+  return /TAP|Taller/i.test(String(carrera || '')) ? 'Primer llamado' : 'Llamado no especificado';
+}
+
+function jsonpActas_(obj, callback) {
+  const nombre = String(callback || '');
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nombre)) return json_(obj);
+  const contenido = JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+  return ContentService.createTextOutput(nombre + '(' + contenido + ');')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
 
 function doPost(e) {

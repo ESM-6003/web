@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es" style="visibility: hidden;">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Actas de Examen - Escuela Superior de Música</title>
+    <script>
+        (function () {
+            if (window.sessionStorage.getItem('esm-admin-access') !== 'granted') {
+                window.location.replace('admin.html');
+                return;
+            }
+            document.documentElement.style.visibility = '';
+        })();
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, sans-serif;
+            color: #242424;
+            background: #f3f3f3;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        .page-top {
+            padding: 18px 24px;
+            background: #7f0017;
+            color: #fff;
+        }
+
+        .page-top a {
+            color: #fff;
+        }
+
+        main {
+            width: min(1120px, calc(100% - 32px));
+            margin: 24px auto;
+        }
+
+        .controls {
+            padding: 22px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px #00000012;
+        }
+
+        .controls h1 {
+            margin: 0 0 8px;
+            font-size: 1.55rem;
+        }
+
+        .intro {
+            margin: 0 0 20px;
+            color: #555;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: .9rem;
+            font-weight: 700;
+        }
+
+        select,
+        input,
+        textarea {
+            display: block;
+            width: 100%;
+            min-height: 40px;
+            margin-top: 5px;
+            padding: 8px 10px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .wide {
+            grid-column: span 2;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        button {
+            min-height: 40px;
+            padding: 8px 16px;
+            border: 0;
+            border-radius: 4px;
+            background: #7f0017;
+            color: white;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: #4b4b4b;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: .55;
+        }
+
+        #status {
+            min-height: 24px;
+            margin: 12px 0 0;
+            color: #333;
+        }
+
+        #status.error {
+            color: #a00018;
+        }
+
+        .acta {
+            display: none;
+            width: 100%;
+            margin: 24px auto;
+            padding: 12px;
+            background: #fff;
+            color: #111;
+            font-family: Arial, sans-serif;
+        }
+
+        .acta.ready {
+            display: block;
+        }
+
+        .acta-head {
+            display: grid;
+            grid-template-columns: 1fr 250px;
+            min-height: 108px;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo {
+            display: block;
+            width: 100%;
+            max-width: 430px;
+            height: 96px;
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        .meta {
+            display: grid;
+            grid-template-columns: 54px 1fr;
+            font-size: 11px;
+        }
+
+        .meta > div:not(.teachers) {
+            min-height: 20px;
+            padding: 3px 5px;
+            border: 1px solid #111;
+        }
+
+        .meta .meta-label {
+            font-weight: 700;
+        }
+
+        .teachers {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 54px 1fr;
+        }
+
+        .teachers-label,
+        .teacher {
+            min-height: 20px;
+            padding: 3px 5px;
+            border: 1px solid #111;
+        }
+
+        .teachers-label {
+            grid-row: 1 / span 4;
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .acta-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 32px;
+            margin-top: 6px;
+            padding: 4px 10px;
+            background: #050505;
+            color: #fff;
+            font-size: 17px;
+            text-align: center;
+        }
+
+        .acta-title .title-main {
+            flex: 1;
+        }
+
+        .acta-title .call {
+            min-width: 100px;
+            font-size: 10px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: minmax(300px, 2fr) minmax(300px, 1fr);
+            margin-bottom: 0;
+        }
+
+        .subject-career,
+        .academic-info {
+            display: grid;
+            min-height: 42px;
+        }
+
+        .subject-career {
+            grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+        }
+
+        .academic-info {
+            grid-template-columns: 1fr 1fr 1.1fr;
+        }
+
+        .details-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            border: 1px solid #111;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .academic-info .details-cell {
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .academic-info strong {
+            font-size: 10px;
+        }
+
+        .students {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11px;
+        }
+
+        .students th,
+        .students td {
+            border: 1px solid #111;
+            padding: 2px 4px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .students thead th {
+            height: 20px;
+            font-weight: 700;
+        }
+
+        .students tbody td {
+            height: 19px;
+        }
+
+        .students .student-name {
+            position: relative;
+            text-align: left;
+            padding-left: 8px;
+        }
+
+        .student-edit {
+            width: 100%;
+            min-height: 0;
+            margin: 0;
+            padding: 1px 2px;
+            border: 0;
+            border-bottom: 1px dashed #aaa;
+            border-radius: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+        }
+
+        .student-name .student-edit {
+            width: calc(100% - 24px);
+            text-align: left;
+        }
+
+        .delete-student {
+            position: absolute;
+            top: 0;
+            right: 2px;
+            min-height: 0;
+            padding: 0 4px;
+            background: transparent;
+            color: #7f0017;
+            font-size: 15px;
+            line-height: 19px;
+        }
+
+        .students .number {
+            width: 3%;
+        }
+
+        .students .legajo {
+            width: 12%;
+        }
+
+        .students .dni {
+            width: 13%;
+        }
+
+        .students .surname,
+        .students .given-name {
+            width: 18%;
+        }
+
+        .students .grade {
+            width: 12%;
+        }
+
+        .summary {
+            width: 100%;
+            margin-top: 18px;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11px;
+        }
+
+        .summary td {
+            height: 22px;
+            padding: 3px 6px;
+            border: 1px solid #111;
+        }
+
+        .summary-label {
+            display: inline-block;
+            min-width: 150px;
+            font-weight: 700;
+        }
+
+        .summary-value {
+            display: inline-block;
+            min-width: 34px;
+        }
+
+        .summary .observations {
+            height: 38px;
+            vertical-align: top;
+        }
+
+        @media (max-width: 720px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .wide {
+                grid-column: auto;
+            }
+
+            .acta-head {
+                grid-template-columns: 1fr 210px;
+            }
+
+            .acta {
+                overflow-x: auto;
+            }
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 6mm;
+        }
+
+        @media print {
+            :root,
+            body {
+                background: #fff;
+            }
+
+            .page-top,
+            .controls {
+                display: none !important;
+            }
+
+            main {
+                width: auto;
+                margin: 0;
+            }
+
+            .acta:not(.ready) {
+                display: none !important;
+            }
+
+            .acta.ready {
+                display: block;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            .acta-head {
+                min-height: 88px;
+                grid-template-columns: 1fr 230px;
+            }
+
+            .acta-title {
+                background: #050505 !important;
+                border: 1px solid #050505;
+                color: #fff !important;
+                font-family: Arial, sans-serif !important;
+                font-size: 15px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-shadow: inset 0 0 0 1000px #050505;
+            }
+
+            .acta-title *,
+            .acta-title .call {
+                color: #fff !important;
+                font-family: Arial, sans-serif !important;
+            }
+
+            .logo {
+                max-width: 390px;
+                height: 76px;
+            }
+
+            .students {
+                font-size: 9px;
+            }
+
+            .students thead th {
+                height: 17px;
+            }
+
+            .students tbody td {
+                height: 16px;
+                padding: 1px 3px;
+            }
+
+            .student-edit {
+                width: 100% !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                background: transparent !important;
+                color: #111 !important;
+                font: inherit !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .delete-student {
+                display: none !important;
+            }
+
+            .summary {
+                margin-top: 12px;
+                font-size: 9px;
+                break-inside: avoid;
+            }
+
+            .summary td {
+                height: 18px;
+                padding: 1px 4px;
+            }
+
+            .summary-label {
+                min-width: 125px;
+            }
+
+            .summary .observations {
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="page-top">
+        <a href="admin.html">Administración</a> / Generador de Actas de Examen
+    </header>
+    <main>
+        <section class="controls" aria-labelledby="pageTitle">
+            <h1 id="pageTitle">Generador de Actas de Examen</h1>
+            <p class="intro">Elegí una mesa. Se generará un acta independiente por condición, con el formato de la planilla modelo.</p>
+            <div class="grid">
+                <label>Llamado
+                    <select id="llamado" disabled><option value="">Cargando...</option></select>
+                </label>
+                <label>Carrera
+                    <select id="carrera" disabled><option value="">Seleccioná un llamado</option></select>
+                </label>
+                <label>Año
+                    <select id="anio" disabled><option value="">Seleccioná una carrera</option></select>
+                </label>
+                <label class="wide">Materia
+                    <select id="materia" disabled><option value="">Seleccioná un año</option></select>
+                </label>
+                <label>Condición
+                    <select id="condicion" disabled><option value="">Seleccioná una materia</option></select>
+                </label>
+                <label>Ciclo lectivo
+                    <input id="ciclo" type="number" min="2000" max="2100">
+                </label>
+                <label>Fecha de examen
+                    <input id="fecha" type="date">
+                </label>
+                <label>Hora
+                    <input id="hora" type="time">
+                </label>
+                <label class="wide">Profesores (uno por línea)
+                    <textarea id="profesores" rows="4" placeholder="Ingresá los nombres del tribunal"></textarea>
+                </label>
+            </div>
+            <div class="actions">
+                <button id="generar" type="button" disabled>Preparar acta</button>
+                <button id="agregarEstudiante" class="secondary" type="button" disabled>Agregar alumno</button>
+                <button id="imprimir" class="secondary" type="button" disabled>Imprimir / Guardar PDF</button>
+            </div>
+            <p id="status" role="status" aria-live="polite">Conectando con la planilla de inscripciones...</p>
+        </section>
+
+        <section id="acta" class="acta" aria-label="Acta de examen"></section>
+    </main>
+    <script src="js/generador_actas.js"></script>
+</body>
+
+</html>
