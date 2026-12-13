@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador de mesas - Escuela Superior de Música</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root { --accent: #7f0017; --text: #2f2e34; --soft: #6b6a75; --line: #d9d5cc; }
+    * { box-sizing: border-box; }
+    body { font-family: "Nunito Sans", "Futura PT", Futura, "Trebuchet MS", sans-serif; margin: 0; min-height: 100vh; color: var(--text);
+        background: radial-gradient(circle at 18% 0%, rgba(127,0,23,.12), transparent 34%), radial-gradient(circle at 84% 0%, rgba(8,8,8,.08), transparent 36%), linear-gradient(160deg, #f8f7f3, #efede7); }
+    .wrap { width: min(1100px, 94vw); margin: 24px auto; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(252,250,246,.96));
+        border: 1px solid #e4ddd4; border-radius: 18px; padding: 18px; box-shadow: 0 14px 42px rgba(64,40,22,.12); }
+    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .brand img { height: 64px; }
+    .brand .l1 { font-weight: 900; letter-spacing: .5px; text-transform: uppercase; font-size: 1.05rem; color: #080808; }
+    .brand .l2 { font-weight: 700; font-size: .85rem; color: var(--accent); text-transform: uppercase; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.3rem, 2.2vw, 2rem); font-weight: 800; color: var(--accent); }
+    .intro { margin: 0 0 18px; color: var(--soft); }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: #fff; border: 1px solid #e3ddd4; border-radius: 14px; padding: 14px; }
+    label { display: flex; flex-direction: column; font-weight: 700; font-size: 13px; gap: 4px; }
+    input { padding: 10px; font-size: 15px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--text); }
+    input:focus { outline: 2px solid rgba(127,0,23,.35); }
+    .status { margin: 16px 0; color: var(--soft); }
+    .error { color: var(--accent); background: #f4ecee; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .error[hidden] { display: none; }
+    button { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; cursor: pointer; font: inherit; color: var(--accent); background: #fff; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .table-wrap[hidden] { display: none; }
+    table { width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    th { background: linear-gradient(120deg, #7f0017, #5f0011); color: #fff; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #faf8f6; }
+    .actions { margin: 0 0 14px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+    <div class="brand">
+        <img src="img/icono.png" alt="Logo Escuela Superior de Música">
+        <div>
+            <div class="l1">Escuela Superior de Música</div>
+            <div class="l2">de la Provincia de Salta - José Lo Giudice</div>
+        </div>
+    </div>
+    <h1>Buscador de mesas de examen</h1>
+    <p class="intro">Buscá las mesas de diciembre por docente o materia. Podés combinar ambos filtros.</p>
+    <div class="filters">
+        <label for="docente">Docente, acompañante o suplente
+            <input id="docente" type="search" placeholder="Nombre o apellido" autocomplete="off">
+        </label>
+        <label for="materia">Materia
+            <input id="materia" type="search" placeholder="Nombre de la materia" autocomplete="off">
+        </label>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+    <button id="reintentar" type="button" hidden>Volver a cargar</button>
+    <p id="estado" class="status" role="status" aria-live="polite">Cargando mesas...</p>
+    <div class="actions"><button id="descargarPdf" type="button" disabled>Descargar resultados en PDF</button></div>
+    <p id="errorPdf" class="error" role="alert" hidden></p>
+    <div id="tablaResultados" class="table-wrap" role="region" aria-label="Resultados de mesas" tabindex="0" hidden>
+        <table>
+            <thead>
+                <tr><th scope="col">Turno</th><th scope="col">Materia</th><th scope="col">Fecha</th><th scope="col">Hora</th><th scope="col">Carrera</th><th scope="col">Año</th><th scope="col">Grupo</th><th scope="col">Docentes</th><th scope="col">Acompañantes</th><th scope="col">Suplentes</th></tr>
+            </thead>
+            <tbody id="resultados"></tbody>
+        </table>
+    </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+const SHEET_ID = "1y2J1QXLCRxXMcPvJ2PLiUCmULPMvV4h4dqkEqfJj0rM";
+const HOJAS = [
+    { nombre: "Carga_Web - Diciembre I", turno: "Diciembre I" },
+    { nombre: "Carga_Web - Diciembre II", turno: "Diciembre II" }
+];
+const $ = id => document.getElementById(id);
+const normalizar = valor => valor.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+const textoCelda = celda => celda && celda.v != null ? String(celda.f != null ? celda.f : celda.v).trim() : "";
+
+function leerHoja(hoja, indice) {
+    return new Promise((resolve, reject) => {
+        const callback = "__mesas" + Date.now() + "_" + indice;
+        const script = document.createElement("script");
+        const terminar = () => {
+            clearTimeout(timeout);
+            delete window[callback];
+            script.remove();
+        };
+        const timeout = setTimeout(() => {
+            terminar();
+            reject(new Error("La conexión tardó demasiado"));
+        }, 15000);
+        window[callback] = datos => {
+            terminar();
+            if (!datos || datos.status !== "ok" || !datos.table || !Array.isArray(datos.table.rows) || !Array.isArray(datos.table.cols)) {
+                reject(new Error("La planilla no respondió correctamente"));
+                return;
+            }
+            const columnas = datos.table.cols.map(col => normalizar(col.label || ""));
+            const esperadas = ["carrera", "ano", "asignatura", "dia", "hora", "grupo", "docentes", "acompanantes", "suplente"];
+            if (!esperadas.every((nombre, i) => columnas[i] === nombre)) {
+                reject(new Error("Las columnas de la hoja no tienen el formato esperado"));
+                return;
+            }
+            resolve(datos.table.rows);
+        };
+        script.onerror = () => {
+            terminar();
+            reject(new Error("No se pudo conectar con la planilla"));
+        };
+        script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(hoja.nombre)}&headers=1&tqx=${encodeURIComponent("out:json;responseHandler:" + callback)}`;
+        document.head.appendChild(script);
+    });
+}
+
+function horaCelda(celda) {
+    const valor = celda && typeof celda.v === "string" ? celda.v : "";
+    const partes = valor.match(/^Date\(\d+,\d+,\d+,(\d+),(\d+)/);
+    return partes ? partes[1].padStart(2, "0") + ":" + partes[2].padStart(2, "0") : textoCelda(celda);
+}
+
+function agruparMesas(hoja, filas) {
+    const mesas = new Map();
+    filas.forEach(fila => {
+        const c = fila.c || [];
+        const carrera = textoCelda(c[0]), anio = textoCelda(c[1]), materia = textoCelda(c[2]);
+        const fecha = textoCelda(c[3]), hora = horaCelda(c[4]), grupo = textoCelda(c[5]);
+        if (!carrera && !anio && !materia && !fecha && !hora && !grupo && !c.slice(6).some(textoCelda)) return;
+        const clave = JSON.stringify([carrera, anio, materia, fecha, hora, grupo]);
+        if (!mesas.has(clave)) {
+            mesas.set(clave, { turno: hoja.turno, carrera, anio, materia, fecha, hora, grupo, docentes: [], acompanantes: [], suplentes: [] });
+        }
+        const mesa = mesas.get(clave);
+        [[mesa.docentes, c[6]], [mesa.acompanantes, c[7]], [mesa.suplentes, c[8]]].forEach(([lista, celda]) => {
+            const nombre = textoCelda(celda);
+            if (nombre && !lista.some(item => normalizar(item) === normalizar(nombre))) lista.push(nombre);
+        });
+    });
+    return [...mesas.values()];
+}
+
+let mesas = [];
+let filtradas = [];
+let cargando = false;
+let hojasCargadas = 0;
+
+function datosMesa(mesa) {
+    return [
+        mesa.turno, mesa.materia || "Materia sin informar", mesa.fecha || "Fecha a confirmar",
+        mesa.hora || "Hora a confirmar", mesa.carrera, mesa.anio.replace(/^(\d+)\s*[°º]?\s*año$/i, "$1"), mesa.grupo,
+        mesa.docentes.join(", "), mesa.acompanantes.join(", "), mesa.suplentes.join(", ")
+    ];
+}
+
+function mostrarResultados() {
+    const docente = normalizar($("docente").value);
+    const materia = normalizar($("materia").value);
+    filtradas = mesas.filter(mesa =>
+        normalizar(mesa.materia).includes(materia) &&
+        normalizar([...mesa.docentes, ...mesa.acompanantes, ...mesa.suplentes].join(" ")).includes(docente)
+    );
+    const resultados = $("resultados");
+    resultados.replaceChildren();
+    filtradas.forEach(mesa => {
+        const fila = document.createElement("tr");
+        datosMesa(mesa).forEach(valor => {
+            const celda = document.createElement("td");
+            celda.textContent = valor;
+            fila.appendChild(celda);
+        });
+        resultados.appendChild(fila);
+    });
+    $("tablaResultados").hidden = !filtradas.length;
+    $("descargarPdf").disabled = cargando || !filtradas.length;
+    if (!cargando) $("estado").textContent = !hojasCargadas
+        ? "No hay mesas disponibles para buscar."
+        : filtradas.length
+            ? `${filtradas.length} ${filtradas.length === 1 ? "mesa encontrada" : "mesas encontradas"}.`
+            : "No se encontraron mesas con esos filtros en las hojas cargadas.";
+}
+
+async function cargar() {
+    cargando = true;
+    mesas = [];
+    filtradas = [];
+    hojasCargadas = 0;
+    $("error").hidden = true;
+    $("errorPdf").hidden = true;
+    $("reintentar").hidden = true;
+    $("descargarPdf").disabled = true;
+    $("tablaResultados").hidden = true;
+    $("estado").textContent = "Cargando mesas...";
+    $("resultados").replaceChildren();
+    const respuestas = await Promise.allSettled(HOJAS.map(leerHoja));
+    const errores = [];
+    respuestas.forEach((respuesta, indice) => {
+        if (respuesta.status === "fulfilled") {
+            hojasCargadas++;
+            mesas.push(...agruparMesas(HOJAS[indice], respuesta.value));
+        }
+        else errores.push(`${HOJAS[indice].turno}: ${respuesta.reason.message}`);
+    });
+    cargando = false;
+    if (errores.length) {
+        $("error").textContent = `No se pudieron cargar todas las mesas. ${errores.join(". ")}. Verificá que la planilla esté compartida para visualización.`;
+        $("error").hidden = false;
+        $("reintentar").hidden = false;
+    }
+    mostrarResultados();
+}
+
+function descargarPdf() {
+    $("errorPdf").hidden = true;
+    if (!window.jspdf || !window.jspdf.jsPDF || !window.jspdf.jsPDF.API.autoTable) {
+        $("errorPdf").textContent = "No se pudo cargar la herramienta de PDF. Revisá tu conexión y recargá la página.";
+        $("errorPdf").hidden = false;
+        return;
+    }
+    try {
+        const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        doc.setFontSize(15);
+        doc.text("Mesas de examen", 10, 12);
+        doc.setFontSize(9);
+        const filtros = `Docente: ${$("docente").value.trim() || "Todos"} | Materia: ${$("materia").value.trim() || "Todas"}`;
+        const lineas = doc.splitTextToSize(filtros, 277);
+        doc.text(lineas, 10, 19);
+        let inicioTabla = 19 + lineas.length * 4;
+        if (hojasCargadas < HOJAS.length) {
+            doc.text("Atención: no se pudieron cargar todas las hojas; los resultados están incompletos.", 10, inicioTabla);
+            inicioTabla += 5;
+        }
+        const encabezados = ["Turno", "Materia", "Fecha", "Hora", "Carrera", "Año", "Grupo", "Docentes", "Acompañantes", "Suplentes"];
+        const columnas = encabezados.map((_, indice) => indice).filter(indice =>
+            (indice !== 6 || filtradas.some(mesa => mesa.grupo)) &&
+            (indice !== 8 || filtradas.some(mesa => mesa.acompanantes.length))
+        );
+        doc.autoTable({
+            startY: inicioTabla,
+            head: [columnas.map(indice => encabezados[indice])],
+            body: filtradas.map(mesa => {
+                const datos = datosMesa(mesa);
+                return columnas.map(indice => datos[indice]);
+            }),
+            margin: { left: 10, right: 10 },
+            styles: { fontSize: 7, cellPadding: 1.5, overflow: "linebreak" },
+            headStyles: { fillColor: [127, 0, 23] }
+        });
+        doc.save("mesas_de_examen.pdf");
+    } catch (error) {
+        console.error("No se pudo generar el PDF", error);
+        $("errorPdf").textContent = "No se pudo generar el PDF. Intentá nuevamente.";
+        $("errorPdf").hidden = false;
+    }
+}
+
+$("docente").addEventListener("input", mostrarResultados);
+$("materia").addEventListener("input", mostrarResultados);
+$("reintentar").addEventListener("click", cargar);
+$("descargarPdf").addEventListener("click", descargarPdf);
+cargar();
+</script>
+</body>
+</html>
