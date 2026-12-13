@@ -523,14 +523,19 @@ $("limpiar").onclick = () => {
 // Envía la planilla a Google Sheets
 async function enviarASheets() {
     if (!SHEETS_URL || $("planilla").hidden) return;
-    const filas = leer().filter(f => f.legajo || f.nombre);
-    if (!filas.length) {
+    const todas = leer().filter(f => f.legajo || f.nombre);
+    if (!todas.length) {
         alert("No hay datos para guardar.");
         return;
     }
+    const filas = todas;
+    if (!ciclo.value || !selC.value || !materia() || !docente.value.trim()) {
+        alert("Completá ciclo, carrera, materia y docente antes de guardar.");
+        return;
+    }
+    const btn = $("guardar");
+    const txt = btn.textContent;
     try {
-        const btn = $("guardar");
-        const txt = btn.textContent;
         btn.disabled = true;
         btn.textContent = "Guardando...";
         
@@ -546,8 +551,8 @@ async function enviarASheets() {
         btn.disabled = false;
     } catch (e) {
         alert("No se pudo enviar la planilla a Google Sheets. Revisá la conexión.");
-        $("guardar").disabled = false;
-        $("guardar").textContent = txt;
+        btn.disabled = false;
+        btn.textContent = txt;
     }
 }
 
