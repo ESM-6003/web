@@ -189,7 +189,11 @@ selC.addEventListener("change", () => {
 });
 
 selA.addEventListener("change", () => {
+    materiasSeleccionadas = [];
+    fotosLibreta = {};
     renderizarMaterias();
+    actualizarCorrelativas();
+    actualizarEstadoComprobante();
 });
 
 function renderizarMaterias() {
