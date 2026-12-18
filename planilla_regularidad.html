@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planilla de Regularidad - Escuela Superior de Música</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root { --accent: #7f0017; --text: #2f2e34; --soft: #6b6a75; --line: #d9d5cc; }
+    * { box-sizing: border-box; }
+    body { font-family: "Nunito Sans", "Futura PT", Futura, "Trebuchet MS", sans-serif; margin: 0; min-height: 100vh; color: var(--text);
+        background: radial-gradient(circle at 18% 0%, rgba(127,0,23,.12), transparent 34%), radial-gradient(circle at 84% 0%, rgba(8,8,8,.08), transparent 36%), linear-gradient(160deg, #f8f7f3, #efede7); }
+    .wrap { width: min(1100px, 94vw); margin: 24px auto; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(252,250,246,.96));
+        border: 1px solid #e4ddd4; border-radius: 18px; padding: 18px; box-shadow: 0 14px 42px rgba(64,40,22,.12); }
+    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .brand img { height: 64px; }
+    .brand .l1 { font-weight: 900; letter-spacing: .5px; text-transform: uppercase; font-size: 1.05rem; color: #080808; }
+    .brand .l2 { font-weight: 700; font-size: .85rem; color: var(--accent); text-transform: uppercase; }
+    h1 { margin: 0 0 14px; font-size: clamp(1.3rem, 2.2vw, 2rem); font-weight: 800; color: var(--accent); }
+    .card { background: rgba(255,255,255,.92); border: 1px solid #e3ddd4; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .filters label { display: flex; flex-direction: column; font-weight: 700; font-size: 13px; gap: 4px; }
+    select, input { padding: 9px 10px; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; background: #fff; color: var(--text); }
+    select:focus, input:focus { outline: 2px solid rgba(127,0,23,.35); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid var(--line); padding: 4px; }
+    th { background: linear-gradient(120deg, #7f0017, #5f0011); color: #fff; font-size: 13px; padding: 9px; }
+    td input, td select { width: 100%; border: 1px solid transparent; background: transparent; border-radius: 6px; }
+    td input:focus, td select:focus { background: #fff; }
+    td.n { text-align: center; width: 36px; color: var(--soft); }
+    .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+    button { padding: 10px 16px; border: 1px solid var(--accent); border-radius: 10px; cursor: pointer; font-size: 14px; font-family: inherit; background: linear-gradient(120deg, #7f0017, #5f0011); color: #fff; }
+    button.sec { background: #fff; color: var(--accent); }
+    button.del { background: #fff; color: #b52f3a; border-color: #b52f3a; padding: 3px 9px; }
+    #planilla[hidden] { display: none; }
+    .print-head { display: none; }
+    .aviso { background: #f4ecee; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; color: var(--accent); }
+    .aviso[hidden], label[hidden] { display: none; }
+    .instrucciones { margin: 0 0 14px; padding: 12px 16px; border-left: 4px solid var(--accent); background: #f4ecee; border-radius: 10px; font-size: 13px; }
+    .instrucciones strong { display: block; margin-bottom: 4px; color: var(--accent); }
+    .instrucciones ol { margin: 0; padding-left: 20px; }
+    @media screen and (max-width: 700px) {
+        .wrap { width: calc(100% - 20px); margin: 10px auto; padding: 14px; border-radius: 14px; }
+        .brand { gap: 10px; }
+        .brand img { height: 50px; }
+        .brand .l1 { font-size: .9rem; line-height: 1.2; }
+        .brand .l2 { font-size: .72rem; line-height: 1.25; }
+        h1 { font-size: 1.45rem; }
+        .instrucciones { font-size: .88rem; line-height: 1.45; }
+        .filters { grid-template-columns: 1fr; }
+        select, input { min-height: 44px; font-size: 16px; }
+        table, tbody { display: block; width: 100%; }
+        thead { display: none; }
+        tbody { display: grid; gap: 12px; }
+        tbody tr { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 3px 12px rgba(64,40,22,.08); }
+        th, td { border: 0; }
+        tbody td { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #eee9e2; }
+        tbody td::before { content: attr(data-label); color: var(--accent); font-weight: 800; font-size: .84rem; }
+        tbody td.n { width: auto; text-align: left; color: #fff; background: var(--accent); font-weight: 800; }
+        tbody td.n::before { color: #fff; }
+        tbody td input, tbody td select { min-height: 40px; padding: 7px 8px; border: 1px solid var(--line); background: #fff; }
+        tbody td.col-del { display: block; padding: 8px 10px; border-bottom: 0; }
+        tbody td.col-del::before { display: none; }
+        button.del { width: 100%; min-height: 40px; font-weight: 700; }
+        button.del::after { content: " Quitar alumno"; }
+        .actions { display: grid; grid-template-columns: 1fr 1fr; }
+        .actions button { min-height: 44px; padding: 9px 10px; }
+        .actions #enviar { grid-column: 1 / -1; }
+    }
+    @page { size: A4; margin: 14mm; }
+    @media print {
+        body { background: #fff; }
+        .wrap { width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; background: #fff; }
+        .brand { border-bottom: 2px solid var(--accent); padding-bottom: 8px; }
+        .card, .aviso, .instrucciones { display: none; }
+        .actions, .col-del { display: none; }
+        .print-head { display: block; margin: 10px 0; line-height: 1.7; }
+        td input, td select { border: 0; appearance: none; -webkit-appearance: none; padding: 2px; }
+        th { background: #eee !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        tr { break-inside: avoid; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="brand">
+        <img src="img/icono.png" alt="Logo Escuela Superior de Música">
+        <div>
+            <div class="l1">Escuela Superior de Música</div>
+            <div class="l2">de la Provincia de Salta - José Lo Giudice</div>
+        </div>
+    </div>
+    <h1>Planilla de Regularidad de Alumnos</h1>
+
+    <div class="instrucciones">
+        <strong>Cómo completar la planilla</strong>
+        <ol>
+            <li>Elegí la carrera, la materia, el docente o la comisión y revisá el ciclo lectivo.</li>
+            <li>Controlá los datos precargados de los alumnos. Agregá o corregí las filas necesarias, completando las calificaciones y condiciones.</li>
+            <li>Usá <b>Guardar</b> para conservar el trabajo en este navegador y continuar más adelante.</li>
+            <li>Usá <b>Recargar inscriptos</b> para actualizar la lista de alumnos.</li>
+            <li>Cuando esté completa, usá <b>Descargar y Enviar</b> para enviar la planilla a Google Sheets y descargar el PDF.</li>
+            <li>Imprimí la planilla para tener un registro físico de los datos y presentala en Administración de la Escuela de Música como acta volante.</li>
+        </ol>
+    </div>
+
+    <div class="card filters">
+        <label>Carrera
+            <select id="carrera"><option value="">-- Seleccionar carrera --</option></select>
+        </label>
+        <label>Materia
+            <select id="materia" disabled><option value="">-- Seleccionar materia --</option></select>
+            <input type="text" id="otraMateria" placeholder="Escribir nombre de la materia" hidden>
+        </label>
+        <label>Docente
+            <select id="profesor" hidden></select>
+            <input type="text" id="docente" placeholder="Apellido y Nombre del docente">
+        </label>
+        <label id="lblCom" hidden>Comisión
+            <select id="comision"></select>
+            <input type="text" id="otraComision" placeholder="Escribir comisión" hidden>
+        </label>
+        <label>Ciclo lectivo
+            <input type="number" id="ciclo" min="2000" max="2100">
+        </label>
+    </div>
+
+    <div id="planilla" hidden>
+        <div class="print-head">
+            <strong>Carrera:</strong> <span id="pCarrera"></span><br>
+            <strong>Materia:</strong> <span id="pMateria"></span><span id="pCom"></span><br>
+            <strong>Docente:</strong> <span id="pDocente"></span> &nbsp;&nbsp;
+            <strong>Ciclo lectivo:</strong> <span id="pCiclo"></span>
+        </div>
+        <div class="aviso" id="aviso" hidden>Esta materia tiene varios profesores o comisiones: elegí uno arriba para cargar sus inscriptos, o usá "Recargar inscriptos" para traerlos a todos.</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th><th>Legajo</th><th>DNI</th><th>Apellido y Nombre</th><th>Calificación</th><th>Condición</th><th class="col-del"></th>
+                </tr>
+            </thead>
+            <tbody id="filas"></tbody>
+        </table>
+        <div class="actions">
+            <button id="agregar">+ Agregar alumno</button>
+            <button class="sec" id="guardar">Guardar</button>
+            <button class="sec" id="enviar">Descargar y Enviar</button>
+            <button class="sec" id="limpiar">Vaciar planilla</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="js/catalogo_materias.js"></script>
+<script>
+// URL de la aplicación web de Apps Script (ver apps_script_planilla.gs). Vacío = no envía.
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbwGBIootyUx6mAW23qMKAURURRvqIblawJ4HI9PbersroVZIb5hgFRDB_H2Yls8JeHY_A/exec";
+const CONDICIONES = ["Regular", "Libre", "Promoción"];
+
+const $ = id => document.getElementById(id);
+const selC = $("carrera"), selM = $("materia"), ciclo = $("ciclo");
+ciclo.value = new Date().getFullYear();
+
+Object.keys(CATALOGO).forEach(c => selC.add(new Option(c, c)));
+
+const docente = $("docente"), otraMateria = $("otraMateria");
+const OTRA = "__otra__";
+
+// Planilla de inscripciones de cada carrera (debe estar compartida "cualquiera con el enlace puede ver").
+// Carreras sin planilla no cargan inscriptos automáticamente.
+const INSCRIPCIONES = {
+    "Trayecto Artístico Profesional (TAP)": {
+        sheetId: "1YoyK2aw8x-RJAANB4enPna8HWspLML8aAYr4D_epI2s", hoja: "Inscripciones", materiasDelCatalogo: true,
+        // El catálogo editable vive en Sheets; el archivo del repositorio es el respaldo base.
+        catalogoVivoUrl: "https://script.google.com/macros/s/AKfycbwKR8YP8OPyNsGysRNWqypqjN3Y7vTNMcyMC9IRMNGdmGAb6H_bRKocn6ZiZ5TmGLQ/exec",
+        catalogoUrl: "https://raw.githubusercontent.com/ESM-6003/inscripciones_tap/main/materias_catalogo.js"
+    },
+    // En IM y Talleres la lista de materias también se toma en vivo del catálogo (agrupada por año)
+    "Iniciación Musical y Coro de Niños": {
+        sheetId: "1QRTPIEaMHVOR4SqIbf6jMFqnEVmxQJFmlpDAUTD0GRA", hoja: "Inscripciones", materiasDelCatalogo: true,
+        catalogoVivoUrl: "https://script.google.com/macros/s/AKfycbx_Hy2HbnCWU8zBFdAgGqjs43PlWUjpZeKaG840qtPFBGK985Zt104QkAW0zizyjKjN/exec",
+        catalogoUrl: "https://raw.githubusercontent.com/ESM-6003/inscripciones_im/main/materias_catalogo.js"
+    },
+    "Talleres de Jóvenes y Adultos": {
+        sheetId: "1Mrfac8D86kZqDKJZJMR1qKe7j6E4bqTQKNPMTW_5TvY", hoja: "Inscripciones", materiasDelCatalogo: true,
+        catalogoVivoUrl: "https://script.google.com/macros/s/AKfycbzhqW0IhVgLKrXx8WW6FIHAqLzsM4lyLAa_Z3Q-Lthuz1R_S4-aPXj4KiQBsp7QMhoJ9A/exec",
+        catalogoUrl: "https://raw.githubusercontent.com/ESM-6003/inscripciones_talleres/main/materias_catalogo.js"
+    }
+};
+
+// Los nombres de materia difieren entre inscripciones y planilla (romanos, "Taller de", typos): se comparan normalizados.
+const normMateria = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/repertrio/g, "repertorio").replace(/improvizacion/g, "improvisacion")
+    .replace(/taller de /g, "").replace(/\binst\./g, "instrumento").replace(/\ben la musica\b/g, "")
+    .replace(/tecnicas/g, "tecnica").replace(/acordeon a piano/g, "acordeon")
+    .replace(/saxofon/g, "saxo").replace(/[:,.]/g, " ")
+    .replace(/\b(iv|iii|ii|i)\b/g, m => ({ i: 1, ii: 2, iii: 3, iv: 4 })[m])
+    .replace(/\s+/g, " ").trim();
+
+// Lee la hoja con la API gviz (JSONP, no requiere CORS).
+// Columnas: C nombre, D apellido, F dni, I legajo, Y materia, Z profesor, AA comision, AC en_lista_espera
+function pedirInscriptos(cfg) {
+    return new Promise((resolve, reject) => {
+        const cb = "__insc" + Date.now();
+        const s = document.createElement("script");
+        const fin = () => { delete window[cb]; s.remove(); };
+        window[cb] = d => {
+            fin();
+            if (!d || d.status !== "ok") return reject(new Error("La planilla no respondió (¿está compartida para ver?)"));
+            const v = c => (c && c.v != null ? String(c.f ?? c.v).trim() : "");
+            resolve(d.table.rows.map(r => ({
+                nombre: v(r.c[0]), apellido: v(r.c[1]), legajo: v(r.c[2]), materia: v(r.c[3]),
+                espera: /^(si|sí|true|1)$/i.test(v(r.c[4])), profesor: v(r.c[5]), comision: v(r.c[6]),
+                dni: v(r.c[7]).replace(/\D/g, "")
+            })));
+        };
+        s.onerror = () => { fin(); reject(new Error("No se pudo conectar con la planilla")); };
+        s.src = `https://docs.google.com/spreadsheets/d/${cfg.sheetId}/gviz/tq?sheet=${encodeURIComponent(cfg.hoja)}`
+            + `&tq=${encodeURIComponent("select C,D,I,Y,AC,Z,AA,F")}&tqx=${encodeURIComponent("out:json;responseHandler:" + cb)}`;
+        document.head.appendChild(s);
+    });
+}
+
+// Una lectura por carrera; se vuelve a pedir con "Recargar inscriptos"
+const cacheInsc = {};
+const datosCarrera = (c, forzar = false) => {
+    if (forzar) delete cacheInsc[c];
+    return cacheInsc[c] ||= pedirInscriptos(INSCRIPCIONES[c]).catch(e => { delete cacheInsc[c]; throw e; });
+};
+const inscDeMateria = todos => { const b = normMateria(materia()); return todos.filter(s => normMateria(s.materia) === b && !s.espera); };
+const distintos = (arr, f) => [...new Set(arr.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+// Comparación de nombres de docentes y comisiones sin tildes, mayúsculas ni espacios de más
+const plano = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+
+// Consulta el mismo catálogo editable de Google Sheets que usa el formulario de inscripciones.
+function pedirCatalogoVivo(url) {
+    return new Promise((resolve, reject) => {
+        const cb = "__catalogo" + Date.now() + Math.random().toString(36).slice(2, 8);
+        const s = document.createElement("script");
+        let timeout;
+        const fin = () => {
+            clearTimeout(timeout);
+            delete window[cb];
+            s.remove();
+        };
+        window[cb] = d => {
+            fin();
+            if (!d || d.ok !== true) return reject(new Error(d && d.error || "No se pudo cargar el catálogo"));
+            resolve(d.catalog);
+        };
+        s.onerror = () => { fin(); reject(new Error("No se pudo conectar con el catálogo de inscripciones")); };
+        const endpoint = new URL(url);
+        endpoint.searchParams.set("action", "loadCatalog");
+        endpoint.searchParams.set("callback", cb);
+        timeout = setTimeout(() => { fin(); reject(new Error("Tiempo de espera agotado al cargar el catálogo")); }, 15000);
+        s.src = endpoint.toString();
+        document.head.appendChild(s);
+    });
+}
+
+// El archivo del repositorio ("window.MATERIAS_CATALOGO = {...};") es el respaldo base.
+// Si falla el servicio, se usa la última copia guardada en este navegador.
+async function pedirCatalogo(cfg) {
+    const claveLocal = "catalogo|" + cfg.catalogoUrl;
+    const claveLocalVivo = "catalogo-vivo|" + cfg.catalogoVivoUrl;
+    let falloCatalogoVivo;
+    if (cfg.catalogoVivoUrl) {
+        try {
+            const filas = await pedirCatalogoVivo(cfg.catalogoVivoUrl);
+            if (Array.isArray(filas) && filas.length) {
+                localStorage.setItem(claveLocalVivo, JSON.stringify(filas));
+                return filas;
+            }
+        } catch (e) {
+            falloCatalogoVivo = e;
+            const copiaViva = localStorage.getItem(claveLocalVivo);
+            if (copiaViva) return JSON.parse(copiaViva);
+        }
+    }
+    try {
+        const r = await fetch(cfg.catalogoUrl, { cache: "no-cache" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const texto = (await r.text()).replace(/^\s*window\.MATERIAS_CATALOGO\s*=\s*/, "").replace(/;\s*$/, "");
+        const cat = JSON.parse(texto);
+        localStorage.setItem(claveLocal, texto);
+        return cat;
+    } catch (e) {
+        const copia = localStorage.getItem(claveLocal);
+        if (copia) return JSON.parse(copia);
+        if (falloCatalogoVivo) throw falloCatalogoVivo;
+        throw e;
+    }
+}
+
+// Índice por nombre de materia normalizado: profesores/as y comisión -> profesor/a
+function indexarCatalogo(cat) {
+    const idx = new Map();
+    if (Array.isArray(cat)) {
+        cat.forEach(fila => {
+            const k = normMateria(fila.materia);
+            if (!k) return;
+            const e = idx.get(k) || { profs: new Set(), coms: new Map() };
+            const profesor = String(fila.profesor || "").trim();
+            const comision = String(fila.comision == null ? "" : fila.comision).trim();
+            if (profesor) e.profs.add(profesor);
+            if (comision && !e.coms.has(comision)) e.coms.set(comision, profesor);
+            idx.set(k, e);
+        });
+        return idx;
+    }
+    for (const [nombre, m] of Object.entries(cat)) {
+        const k = normMateria(nombre);
+        const e = idx.get(k) || { profs: new Set(), coms: new Map() };
+        Object.keys(m.professors || {}).forEach(p => e.profs.add(p));
+        Object.entries(m.commissions || {}).forEach(([c, x]) => e.coms.set(c, (x && x.professor) || ""));
+        idx.set(k, e);
+    }
+    return idx;
+}
+
+const cacheCat = {};
+const catalogoCrudo = (c, forzar = false) => {
+    if (!INSCRIPCIONES[c]?.catalogoUrl) return Promise.resolve(null);
+    if (forzar) delete cacheCat[c];
+    return cacheCat[c] ||= pedirCatalogo(INSCRIPCIONES[c]).catch(e => { delete cacheCat[c]; throw e; });
+};
+const datosCatalogo = (c, forzar = false) => catalogoCrudo(c, forzar).then(cat => cat && indexarCatalogo(cat));
+
+// Materias del catálogo agrupadas por año: { "1° Año": [materias] }
+function materiasDeCatalogo(cat) {
+    const g = {};
+    if (Array.isArray(cat)) {
+        for (const fila of cat) {
+            const nombre = String(fila.materia || "").trim();
+            if (!nombre) continue;
+            const anio = fila.anio || fila.año || "?";
+            const materias = g[`${anio}° Año`] ||= [];
+            if (!materias.includes(nombre)) materias.push(nombre);
+        }
+    } else {
+        for (const [nombre, m] of Object.entries(cat)) (g[`${(m.years || [])[0] || "?"}° Año`] ||= []).push(nombre);
+    }
+    return Object.fromEntries(Object.entries(g).sort(([a], [b]) => a.localeCompare(b, "es", { numeric: true })));
+}
+
+const selP = $("profesor"), selK = $("comision"), otraCom = $("otraComision");
+const OTRX = "__otrx__";
+let opciones = { profs: [], coms: [] }; // coms: [{ c: comisión, prof: profesor/a }]
+let tokenFiltros = 0;
+
+// Opciones de la materia elegida: del catálogo; si la materia no figura, de lo que hay en las inscripciones
+function calcularOpciones(cat, insc) {
+    const e = cat && cat.get(normMateria(materia()));
+    if (e) return { profs: [...e.profs], coms: [...e.coms].map(([c, prof]) => ({ c, prof })) };
+    const coms = new Map();
+    insc.forEach(s => { if (s.comision && !coms.has(s.comision)) coms.set(s.comision, s.profesor); });
+    return { profs: distintos(insc, s => s.profesor), coms: [...coms].map(([c, prof]) => ({ c, prof })) };
+}
+
+// Valores efectivos: "Otrx" no filtra inscriptos; la comisión escrita se usa solo para rotular la planilla
+const prof = () => selP.value === OTRX ? "" : selP.value;
+const comFiltro = () => selK.value === OTRX ? "" : selK.value;
+const comision = () => selK.value === OTRX ? otraCom.value.trim() : selK.value;
+
+function llenarSelect(sel, vacio, valores) {
+    const actual = sel.value;
+    sel.replaceChildren(new Option(vacio, ""), ...valores.map(v => new Option(v, v)), new Option("Otrx (escribir)...", OTRX));
+    sel.value = valores.includes(actual) || actual === OTRX ? actual : "";
+}
+
+// El selector de docente solo aparece si hay profesores/as inscriptos; si no, se escribe directamente
+function actualizarCamposLibres() {
+    docente.hidden = !selP.hidden && selP.value !== OTRX;
+    otraCom.hidden = selK.value !== OTRX;
+}
+
+function llenarFiltros() {
+    const profs = [...opciones.profs].sort((a, b) => a.localeCompare(b, "es"));
+    llenarSelect(selP, "-- Seleccionar docente --", profs);
+    selP.hidden = !profs.length;
+    const coms = opciones.coms.filter(x => !prof() || plano(x.prof) === plano(prof())).map(x => x.c)
+        .sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+    llenarSelect(selK, coms.length ? "Todas" : "Sin comisión", coms);
+    actualizarCamposLibres();
+}
+
+async function prepararFiltros() {
+    const token = ++tokenFiltros, c = selC.value;
+    selP.value = ""; selK.value = ""; otraCom.value = ""; opciones = { profs: [], coms: [] };
+    llenarFiltros();
+    if (!INSCRIPCIONES[c] || !materia()) return;
+    // Cada fuente puede fallar sin impedir la otra
+    const [cat, todos] = await Promise.all([datosCatalogo(c).catch(() => null), datosCarrera(c).catch(() => [])]);
+    if (token !== tokenFiltros) return; // cambió la selección mientras cargaba
+    opciones = calcularOpciones(cat, inscDeMateria(todos));
+    llenarFiltros();
+}
+
+// Materia efectiva: la elegida o, si se eligió "Otra", la escrita a mano
+const materia = () => selM.value === OTRA ? otraMateria.value.trim() : selM.value;
+const clave = () => `planilla|${selC.value}|${materia()}|${ciclo.value}` + (prof() ? `|p:${prof()}` : "") + (comision() ? `|c:${comision()}` : "");
+const claveDoc = () => "docente|" + clave();
+docente.addEventListener("input", () => {
+    $("pDocente").textContent = docente.value;
+    if (selC.value && materia()) localStorage.setItem(claveDoc(), docente.value);
+});
+
+function llenarMaterias(grupos) {
+    const actual = selM.value;
+    selM.replaceChildren(new Option("-- Seleccionar materia --", ""));
+    Object.entries(grupos || {}).forEach(([anio, materias]) => {
+        const g = document.createElement("optgroup");
+        g.label = anio;
+        materias.forEach(m => g.appendChild(new Option(m, m)));
+        selM.appendChild(g);
+    });
+    if (selC.value) selM.add(new Option("Otra (escribir)...", OTRA));
+    if ([...selM.options].some(o => o.value === actual)) selM.value = actual;
+}
+
+selC.addEventListener("change", () => {
+    selM.value = "";
+    llenarMaterias(CATALOGO[selC.value]);
+    const c = selC.value;
+    // Reemplaza la lista local por la del repositorio sin pisar una materia ya elegida
+    if (INSCRIPCIONES[c]?.materiasDelCatalogo) catalogoCrudo(c).then(cat => {
+        if (cat && selC.value === c) llenarMaterias(materiasDeCatalogo(cat));
+    }).catch(() => {});
+    selM.disabled = !selC.value;
+    otraMateria.value = "";
+    otraMateria.hidden = true;
+    mostrar(true);
+});
+selM.addEventListener("change", () => {
+    otraMateria.hidden = selM.value !== OTRA;
+    if (selM.value === OTRA) otraMateria.focus();
+    mostrar(true);
+});
+otraMateria.addEventListener("change", () => mostrar(true));
+selP.addEventListener("change", () => { selK.value = ""; otraCom.value = ""; llenarFiltros(); if (selP.value === OTRX) docente.focus(); mostrar(); });
+selK.addEventListener("change", () => {
+    // Al elegir una comisión sin docente, se completa con el docente de esa comisión
+    const x = opciones.coms.find(x => x.c === selK.value);
+    if (x && x.prof && !prof()) {
+        const keep = selK.value;
+        selP.value = [...selP.options].find(o => plano(o.value) === plano(x.prof))?.value || "";
+        llenarFiltros();
+        selK.value = keep;
+    }
+    actualizarCamposLibres();
+    if (selK.value === OTRX) otraCom.focus();
+    mostrar();
+});
+otraCom.addEventListener("change", () => mostrar());
+ciclo.addEventListener("change", () => mostrar());
+
+function mostrar(renovar = false) {
+    const listo = renovar ? prepararFiltros() : Promise.resolve();
+    const ok = selC.value && materia();
+    $("planilla").hidden = !ok;
+    const btnCargar = $("cargarInscriptos");
+    if (btnCargar) btnCargar.hidden = !INSCRIPCIONES[selC.value];
+    $("aviso").hidden = true;
+    $("lblCom").hidden = !ok;
+    if (!ok) return;
+    $("pCarrera").textContent = selC.value;
+    $("pMateria").textContent = materia();
+    $("pCom").textContent = comision() ? ` - Comisión ${comision()}` : "";
+    $("pCiclo").textContent = ciclo.value;
+    docente.value = prof() || localStorage.getItem(claveDoc()) || "";
+    $("pDocente").textContent = docente.value;
+    $("filas").innerHTML = "";
+    const guardado = JSON.parse(localStorage.getItem(clave()) || "[]");
+    (guardado.length ? guardado : [{}, {}, {}, {}, {}]).forEach(agregarFila);
+    if (!guardado.length && INSCRIPCIONES[selC.value]) listo.then(() => cargarInscriptos(true));
+}
+
+function agregarFila(d = {}) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="n" data-label="Alumno"></td>
+        <td data-label="Legajo"><input class="legajo" inputmode="numeric"></td>
+        <td data-label="DNI"><input class="dni" inputmode="numeric"></td>
+        <td data-label="Apellido y Nombre"><input class="nombre"></td>
+        <td data-label="Calificación"><input class="nota" type="number" min="0" max="10" step="1" inputmode="numeric"></td>
+        <td data-label="Condición"><select class="cond"><option value="">--</option>${CONDICIONES.map(c => `<option>${c}</option>`).join("")}</select></td>
+        <td class="col-del"><button class="del" title="Quitar" aria-label="Quitar alumno">×</button></td>`;
+    tr.querySelector(".legajo").value = d.legajo || "";
+    tr.querySelector(".dni").value = d.dni || "";
+    tr.querySelector(".nombre").value = d.nombre || "";
+    tr.querySelector(".nota").value = d.nota ?? "";
+    tr.querySelector(".cond").value = d.cond || "";
+    tr.querySelector(".del").onclick = () => { tr.remove(); renumerar(); guardar(); };
+    $("filas").appendChild(tr);
+    renumerar();
+}
+
+function renumerar() {
+    [...$("filas").rows].forEach((r, i) => r.cells[0].textContent = i + 1);
+}
+
+function leer() {
+    return [...$("filas").rows].map(r => ({
+        legajo: r.querySelector(".legajo").value.trim(),
+        dni: r.querySelector(".dni").value.trim(),
+        nombre: r.querySelector(".nombre").value.trim(),
+        nota: r.querySelector(".nota").value,
+        cond: r.querySelector(".cond").value
+    }));
+}
+
+function guardar() {
+    if (selC.value && materia()) localStorage.setItem(clave(), JSON.stringify(leer()));
+}
+
+// Solo notas enteras de 0 a 10
+$("filas").addEventListener("input", e => {
+    if (!e.target.classList.contains("nota")) return;
+    const n = e.target.value;
+    if (n === "") return;
+    e.target.value = Math.min(10, Math.max(0, Math.trunc(Number(n)) || 0));
+});
+$("filas").addEventListener("input", guardar);
+$("filas").addEventListener("change", guardar);
+$("agregar").onclick = () => { agregarFila(); $("filas").lastElementChild.querySelector(".legajo").focus(); };
+// silencioso = carga automática al elegir la materia (sin alertas si no hay inscriptos)
+async function cargarInscriptos(silencioso = false) {
+    const btn = $("cargarInscriptos"), txt = btn ? btn.textContent : "", k = clave();
+    if (btn) { btn.disabled = true; btn.textContent = "Cargando inscriptos..."; }
+    try {
+        const todos = await datosCarrera(selC.value, !silencioso);
+        if (k !== clave()) return; // cambió la selección mientras cargaba
+        const base = inscDeMateria(todos);
+        if (!silencioso) {
+            // "Recargar" también vuelve a leer el catálogo del repositorio
+            const cat = await datosCatalogo(selC.value, true).catch(() => null);
+            if (k !== clave()) return;
+            opciones = calcularOpciones(cat, base);
+            llenarFiltros();
+        }
+        const variosGrupos = distintos(base, s => s.profesor).length > 1 || distintos(base, s => s.comision).length > 1;
+        if (silencioso && (selP.value === OTRX || selK.value === OTRX)) return;
+        if (silencioso && variosGrupos && !selP.value && !selK.value) { $("aviso").hidden = false; return; }
+        $("aviso").hidden = true;
+        const insc = base.filter(s => (!prof() || plano(s.profesor) === plano(prof())) && (!comFiltro() || plano(s.comision) === plano(comFiltro())));
+        if (!insc.length) { if (!silencioso) alert("No se encontraron inscriptos para esta materia."); return; }
+
+        const id = s => s.legajo || s.nombre.toLowerCase();
+        const existentes = new Set(leer().map(id));
+        const nuevos = insc
+            .map(s => ({ legajo: s.legajo, dni: s.dni, nombre: [s.apellido, s.nombre].filter(Boolean).join(", ") }))
+            .filter((s, i, a) => a.findIndex(x => id(x) === id(s)) === i && !existentes.has(id(s)))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+        // Reemplaza las filas vacías en vez de dejarlas intercaladas
+        [...$("filas").rows].filter(r => !r.querySelector(".legajo").value && !r.querySelector(".nombre").value).forEach(r => r.remove());
+        nuevos.forEach(agregarFila);
+        guardar();
+        if (!silencioso) alert(nuevos.length ? `Se cargaron ${nuevos.length} inscripto(s).` : "Todos los inscriptos ya estaban en la planilla.");
+    } catch (e) {
+        if (!silencioso) alert("No se pudieron obtener los inscriptos: " + e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = txt; }
+    }
+}
+$("guardar").onclick = () => {
+    if (!selC.value || !materia()) return;
+    guardar();
+    localStorage.setItem(claveDoc(), docente.value);
+    const btn = $("guardar"), txt = btn.textContent;
+    btn.textContent = "¡Guardado!";
+    setTimeout(() => btn.textContent = txt, 1500);
+};
+$("enviar").onclick = () => enviarASheets();
+$("limpiar").onclick = () => {
+    if (confirm("¿Vaciar toda la planilla?")) { localStorage.removeItem(clave()); localStorage.removeItem(claveDoc()); mostrar(); }
+};
+
+// Genera y descarga el PDF directamente (sin diálogo de impresión)
+async function descargarPDF() {
+    if ($("planilla").hidden) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("No se pudo cargar el generador de PDF. Revisá la conexión e intentá de nuevo.");
+        return;
+    }
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    let y = 14;
+    try {
+        const img = new Image();
+        img.src = "img/icono.png";
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        const h = 18;
+        doc.addImage(c.toDataURL("image/png"), "PNG", 14, y, h * img.naturalWidth / img.naturalHeight, h);
+    } catch (e) { /* sin logo si no se puede leer la imagen */ }
+    doc.setFont("helvetica", "bold").setFontSize(12);
+    doc.text("Escuela Superior de Música", 44, y + 7);
+    doc.setFontSize(9).setTextColor(127, 0, 23);
+    doc.text("de la Provincia de Salta - José Lo Giudice", 44, y + 13);
+    doc.setTextColor(0);
+    y += 26;
+    doc.setFontSize(14).setTextColor(127, 0, 23);
+    doc.text("Planilla de Regularidad de Alumnos", 14, y);
+    doc.setTextColor(0).setFontSize(10);
+    y += 8;
+    const datos = [
+        ["Carrera:", selC.value],
+        ["Materia:", materia() + (comision() ? " - Comisión " + comision() : "")],
+        ["Docente:", docente.value],
+        ["Ciclo lectivo:", ciclo.value]
+    ];
+    datos.forEach(([k, v]) => {
+        doc.setFont("helvetica", "bold").text(k, 14, y);
+        doc.setFont("helvetica", "normal").text(String(v), 40, y);
+        y += 6;
+    });
+    const filas = leer().filter(f => f.legajo || f.dni || f.nombre || f.nota || f.cond)
+        .map((f, i) => [i + 1, f.legajo, f.dni, f.nombre, f.nota, f.cond]);
+    doc.autoTable({
+        startY: y + 2,
+        head: [["#", "Legajo", "DNI", "Apellido y Nombre", "Calificación", "Condición"]],
+        body: filas,
+        styles: { fontSize: 9, cellPadding: 1.8, lineColor: [200, 200, 200], lineWidth: .1 },
+        headStyles: { fillColor: [127, 0, 23], textColor: 255 },
+        columnStyles: { 0: { cellWidth: 10 }, 4: { halign: "center" } }
+    });
+    const nombre = `Regularidad_${materia()}_${ciclo.value}`.replace(/[^\wÁÉÍÓÚáéíóúñÑ-]+/g, "_");
+    doc.save(nombre + ".pdf");
+}
+
+// Envía la planilla a Google Sheets
+async function enviarASheets() {
+    if (!SHEETS_URL || $("planilla").hidden) return;
+    const todas = leer().filter(f => f.legajo || f.nombre);
+    if (!todas.length) {
+        alert("No hay datos para guardar.");
+        return;
+    }
+    const filas = todas;
+    if (!ciclo.value || !selC.value || !materia() || !docente.value.trim()) {
+        alert("Completá ciclo, carrera, materia y docente antes de guardar.");
+        return;
+    }
+    const btn = $("enviar");
+    const txt = btn.textContent;
+    if (!confirm("Se enviará la planilla definitivamente a Google Sheets y se descargará el PDF.\n\n¿Confirmás el envío?")) return;
+    guardar();
+    try {
+        btn.disabled = true;
+        btn.textContent = "Enviando...";
+        
+        // text/plain evita el preflight CORS que Apps Script no soporta
+        await fetch(SHEETS_URL, {
+            method: "POST", mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ carrera: selC.value, materia: materia(), comision: comision(), docente: docente.value, ciclo: ciclo.value, filas })
+        });
+        
+        btn.textContent = txt;
+        btn.disabled = false;
+        alert("Planilla enviada a Google Sheets. Se descargará el PDF.");
+        descargarPDF();
+    } catch (e) {
+        alert("No se pudo enviar la planilla a Google Sheets. Revisá la conexión.");
+        btn.disabled = false;
+        btn.textContent = txt;
+    }
+}
+</script>
+</body>
+</html>
