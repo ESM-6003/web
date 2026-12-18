@@ -36,12 +36,15 @@
     .print-head { display: none; }
     .aviso { background: #f4ecee; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; color: var(--accent); }
     .aviso[hidden], label[hidden] { display: none; }
+    .instrucciones { margin: 0 0 14px; padding: 12px 16px; border-left: 4px solid var(--accent); background: #f4ecee; border-radius: 10px; font-size: 13px; }
+    .instrucciones strong { display: block; margin-bottom: 4px; color: var(--accent); }
+    .instrucciones ol { margin: 0; padding-left: 20px; }
     @page { size: A4; margin: 14mm; }
     @media print {
         body { background: #fff; }
         .wrap { width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; background: #fff; }
         .brand { border-bottom: 2px solid var(--accent); padding-bottom: 8px; }
-        .card, .aviso { display: none; }
+        .card, .aviso, .instrucciones { display: none; }
         .actions, .col-del { display: none; }
         .print-head { display: block; margin: 10px 0; line-height: 1.7; }
         td input, td select { border: 0; appearance: none; -webkit-appearance: none; padding: 2px; }
@@ -60,6 +63,18 @@
         </div>
     </div>
     <h1>Planilla de Regularidad de Alumnos</h1>
+
+    <div class="instrucciones">
+        <strong>Cómo completar la planilla</strong>
+        <ol>
+            <li>Elegí la carrera, la materia, el docente o la comisión y revisá el ciclo lectivo.</li>
+            <li>Controlá los datos precargados de los alumnos. Agregá o corregí las filas necesarias, completando las calificaciones y condiciones.</li>
+            <li>Usá <b>Guardar</b> para conservar el trabajo en este navegador y continuar más adelante.</li>
+            <li>Usá <b>Recargar inscriptos</b> para actualizar la lista de alumnos.</li>
+            <li>Cuando esté completa, usá <b>Descargar y Enviar</b> para enviar la planilla a Google Sheets y descargar el PDF.</li>
+            <li>Imprimí la planilla para tener un registro físico de los datos y presentala en Administración de la Escuela de Música como acta volante.</li>
+        </ol>
+    </div>
 
     <div class="card filters">
         <label>Carrera
@@ -93,7 +108,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>#</th><th>Legajo</th><th>Apellido y Nombre</th><th>Calificación</th><th>Condición</th><th class="col-del"></th>
+                    <th>#</th><th>Legajo</th><th>DNI</th><th>Apellido y Nombre</th><th>Calificación</th><th>Condición</th><th class="col-del"></th>
                 </tr>
             </thead>
             <tbody id="filas"></tbody>
@@ -101,12 +116,14 @@
         <div class="actions">
             <button id="agregar">+ Agregar alumno</button>
             <button class="sec" id="guardar">Guardar</button>
-            <button class="sec" id="imprimir">Descargar PDF</button>
+            <button class="sec" id="enviar">Descargar y Enviar</button>
             <button class="sec" id="limpiar">Vaciar planilla</button>
         </div>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="js/catalogo_materias.js"></script>
 <script>
 // URL de la aplicación web de Apps Script (ver apps_script_planilla.gs). Vacío = no envía.
@@ -154,7 +171,7 @@ const normMateria = s => String(s).toLowerCase().normalize("NFD").replace(/[\u03
     .replace(/\s+/g, " ").trim();
 
 // Lee la hoja con la API gviz (JSONP, no requiere CORS).
-// Columnas: C nombre, D apellido, I legajo, Y materia, Z profesor, AA comision, AC en_lista_espera
+// Columnas: C nombre, D apellido, F dni, I legajo, Y materia, Z profesor, AA comision, AC en_lista_espera
 function pedirInscriptos(cfg) {
     return new Promise((resolve, reject) => {
         const cb = "__insc" + Date.now();
@@ -166,12 +183,13 @@ function pedirInscriptos(cfg) {
             const v = c => (c && c.v != null ? String(c.f ?? c.v).trim() : "");
             resolve(d.table.rows.map(r => ({
                 nombre: v(r.c[0]), apellido: v(r.c[1]), legajo: v(r.c[2]), materia: v(r.c[3]),
-                espera: /^(si|sí|true|1)$/i.test(v(r.c[4])), profesor: v(r.c[5]), comision: v(r.c[6])
+                espera: /^(si|sí|true|1)$/i.test(v(r.c[4])), profesor: v(r.c[5]), comision: v(r.c[6]),
+                dni: v(r.c[7]).replace(/\D/g, "")
             })));
         };
         s.onerror = () => { fin(); reject(new Error("No se pudo conectar con la planilla")); };
         s.src = `https://docs.google.com/spreadsheets/d/${cfg.sheetId}/gviz/tq?sheet=${encodeURIComponent(cfg.hoja)}`
-            + `&tq=${encodeURIComponent("select C,D,I,Y,AC,Z,AA")}&tqx=${encodeURIComponent("out:json;responseHandler:" + cb)}`;
+            + `&tq=${encodeURIComponent("select C,D,I,Y,AC,Z,AA,F")}&tqx=${encodeURIComponent("out:json;responseHandler:" + cb)}`;
         document.head.appendChild(s);
     });
 }
@@ -434,11 +452,13 @@ function agregarFila(d = {}) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="n"></td>
         <td><input class="legajo" inputmode="numeric"></td>
+        <td><input class="dni" inputmode="numeric"></td>
         <td><input class="nombre"></td>
         <td><input class="nota" type="number" min="0" max="10" step="1" inputmode="numeric"></td>
         <td><select class="cond"><option value="">--</option>${CONDICIONES.map(c => `<option>${c}</option>`).join("")}</select></td>
         <td class="col-del"><button class="del" title="Quitar">×</button></td>`;
     tr.querySelector(".legajo").value = d.legajo || "";
+    tr.querySelector(".dni").value = d.dni || "";
     tr.querySelector(".nombre").value = d.nombre || "";
     tr.querySelector(".nota").value = d.nota ?? "";
     tr.querySelector(".cond").value = d.cond || "";
@@ -454,6 +474,7 @@ function renumerar() {
 function leer() {
     return [...$("filas").rows].map(r => ({
         legajo: r.querySelector(".legajo").value.trim(),
+        dni: r.querySelector(".dni").value.trim(),
         nombre: r.querySelector(".nombre").value.trim(),
         nota: r.querySelector(".nota").value,
         cond: r.querySelector(".cond").value
@@ -499,7 +520,7 @@ async function cargarInscriptos(silencioso = false) {
         const id = s => s.legajo || s.nombre.toLowerCase();
         const existentes = new Set(leer().map(id));
         const nuevos = insc
-            .map(s => ({ legajo: s.legajo, nombre: [s.apellido, s.nombre].filter(Boolean).join(", ") }))
+            .map(s => ({ legajo: s.legajo, dni: s.dni, nombre: [s.apellido, s.nombre].filter(Boolean).join(", ") }))
             .filter((s, i, a) => a.findIndex(x => id(x) === id(s)) === i && !existentes.has(id(s)))
             .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
@@ -514,11 +535,72 @@ async function cargarInscriptos(silencioso = false) {
         if (btn) { btn.disabled = false; btn.textContent = txt; }
     }
 }
-$("guardar").onclick = () => enviarASheets();
-$("imprimir").onclick = () => window.print();
+$("guardar").onclick = () => {
+    if (!selC.value || !materia()) return;
+    guardar();
+    localStorage.setItem(claveDoc(), docente.value);
+    const btn = $("guardar"), txt = btn.textContent;
+    btn.textContent = "¡Guardado!";
+    setTimeout(() => btn.textContent = txt, 1500);
+};
+$("enviar").onclick = () => enviarASheets();
 $("limpiar").onclick = () => {
     if (confirm("¿Vaciar toda la planilla?")) { localStorage.removeItem(clave()); localStorage.removeItem(claveDoc()); mostrar(); }
 };
+
+// Genera y descarga el PDF directamente (sin diálogo de impresión)
+async function descargarPDF() {
+    if ($("planilla").hidden) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("No se pudo cargar el generador de PDF. Revisá la conexión e intentá de nuevo.");
+        return;
+    }
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    let y = 14;
+    try {
+        const img = new Image();
+        img.src = "img/icono.png";
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        const h = 18;
+        doc.addImage(c.toDataURL("image/png"), "PNG", 14, y, h * img.naturalWidth / img.naturalHeight, h);
+    } catch (e) { /* sin logo si no se puede leer la imagen */ }
+    doc.setFont("helvetica", "bold").setFontSize(12);
+    doc.text("Escuela Superior de Música", 44, y + 7);
+    doc.setFontSize(9).setTextColor(127, 0, 23);
+    doc.text("de la Provincia de Salta - José Lo Giudice", 44, y + 13);
+    doc.setTextColor(0);
+    y += 26;
+    doc.setFontSize(14).setTextColor(127, 0, 23);
+    doc.text("Planilla de Regularidad de Alumnos", 14, y);
+    doc.setTextColor(0).setFontSize(10);
+    y += 8;
+    const datos = [
+        ["Carrera:", selC.value],
+        ["Materia:", materia() + (comision() ? " - Comisión " + comision() : "")],
+        ["Docente:", docente.value],
+        ["Ciclo lectivo:", ciclo.value]
+    ];
+    datos.forEach(([k, v]) => {
+        doc.setFont("helvetica", "bold").text(k, 14, y);
+        doc.setFont("helvetica", "normal").text(String(v), 40, y);
+        y += 6;
+    });
+    const filas = leer().filter(f => f.legajo || f.dni || f.nombre || f.nota || f.cond)
+        .map((f, i) => [i + 1, f.legajo, f.dni, f.nombre, f.nota, f.cond]);
+    doc.autoTable({
+        startY: y + 2,
+        head: [["#", "Legajo", "DNI", "Apellido y Nombre", "Calificación", "Condición"]],
+        body: filas,
+        styles: { fontSize: 9, cellPadding: 1.8, lineColor: [200, 200, 200], lineWidth: .1 },
+        headStyles: { fillColor: [127, 0, 23], textColor: 255 },
+        columnStyles: { 0: { cellWidth: 10 }, 4: { halign: "center" } }
+    });
+    const nombre = `Regularidad_${materia()}_${ciclo.value}`.replace(/[^\wÁÉÍÓÚáéíóúñÑ-]+/g, "_");
+    doc.save(nombre + ".pdf");
+}
 
 // Envía la planilla a Google Sheets
 async function enviarASheets() {
@@ -533,11 +615,13 @@ async function enviarASheets() {
         alert("Completá ciclo, carrera, materia y docente antes de guardar.");
         return;
     }
-    const btn = $("guardar");
+    const btn = $("enviar");
     const txt = btn.textContent;
+    if (!confirm("Se enviará la planilla definitivamente a Google Sheets y se descargará el PDF.\n\n¿Confirmás el envío?")) return;
+    guardar();
     try {
         btn.disabled = true;
-        btn.textContent = "Guardando...";
+        btn.textContent = "Enviando...";
         
         // text/plain evita el preflight CORS que Apps Script no soporta
         await fetch(SHEETS_URL, {
@@ -546,18 +630,16 @@ async function enviarASheets() {
             body: JSON.stringify({ carrera: selC.value, materia: materia(), comision: comision(), docente: docente.value, ciclo: ciclo.value, filas })
         });
         
-        alert("Planilla guardada en Google Sheets correctamente.");
         btn.textContent = txt;
         btn.disabled = false;
+        alert("Planilla enviada a Google Sheets. Se descargará el PDF.");
+        descargarPDF();
     } catch (e) {
         alert("No se pudo enviar la planilla a Google Sheets. Revisá la conexión.");
         btn.disabled = false;
         btn.textContent = txt;
     }
 }
-
-// Al imprimir (botón o Ctrl+P) se descarga solo el PDF, sin enviar a Sheets
-// (usar el botón "Guardar en Sheets" para guardar los datos)
 </script>
 </body>
 </html>
