@@ -63,6 +63,21 @@
             color: #555;
         }
 
+        .instructivo {
+            margin: 0 0 20px;
+            padding: 10px 14px;
+            border-left: 4px solid #7f0017;
+            background: #f7eef0;
+            color: #414141;
+            font-size: .9rem;
+            line-height: 1.5;
+        }
+
+        .instructivo ol {
+            margin: 5px 0 0;
+            padding-left: 20px;
+        }
+
         .grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -267,7 +282,7 @@
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            font-size: 11px;
+            font-size: 14px;
         }
 
         .students th,
@@ -328,20 +343,24 @@
         }
 
         .students .legajo {
-            width: 12%;
+            width: 11%;
         }
 
         .students .dni {
-            width: 13%;
+            width: 12%;
         }
 
         .students .surname,
         .students .given-name {
-            width: 18%;
+            width: 16%;
         }
 
-        .students .grade {
-            width: 12%;
+        .students .grade-number {
+            width: 5%;
+        }
+
+        .students .grade-letters {
+            width: 9%;
         }
 
         .summary {
@@ -512,6 +531,14 @@
         <section class="controls" aria-labelledby="pageTitle">
             <h1 id="pageTitle">Generador de Actas de Examen</h1>
             <p class="intro">Elegí una mesa. Se generará un acta independiente por condición, con el formato de la planilla modelo.</p>
+            <div class="instructivo">
+                <strong>Cómo usar el generador</strong>
+                <ol>
+                    <li>Elegí el llamado, carrera, año, materia, condición y completá los datos de la mesa.</li>
+                    <li>Presioná “Preparar acta” y revisá los datos de los estudiantes; podés corregirlos o agregar alumnos.</li>
+                    <li>Verificá el resumen y usá “Imprimir/Guardar PDF” para generar el acta volante.</li>
+                </ol>
+            </div>
             <div class="grid">
                 <label>Llamado
                     <select id="llamado" disabled><option value="">Cargando...</option></select>

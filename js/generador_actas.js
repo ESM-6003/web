@@ -208,7 +208,12 @@
         const tabla = document.createElement("table");
         tabla.className = "students";
         const anchos = document.createElement("colgroup");
-        ["number", "legajo", "dni", "surname", "given-name", "grade", "grade", "grade"].forEach(nombre => {
+        [
+            "number", "legajo", "dni", "surname", "given-name",
+            "grade-number", "grade-letters",
+            "grade-number", "grade-letters",
+            "grade-number", "grade-letters"
+        ].forEach(nombre => {
             const col = document.createElement("col");
             col.className = nombre;
             anchos.appendChild(col);
@@ -218,8 +223,8 @@
         const thead = document.createElement("thead");
         const primera = document.createElement("tr");
         [
-            ["N°", 1, 2], ["LEGAJO", 1, 2], ["DNI", 1, 2],
-            ["APELLIDOS Y NOMBRES", 2, 2], ["CLASIFICACIONES", 3, 1]
+            ["N°", 1, 3], ["LEGAJO", 1, 3], ["DNI", 1, 3],
+            ["APELLIDOS Y NOMBRES", 2, 3], ["CLASIFICACIONES", 6, 1]
         ].forEach(([texto, colSpan, rowSpan]) => {
             agregarCelda(primera, texto, "", { encabezado: true, colSpan: colSpan, rowSpan: rowSpan });
         });
@@ -227,9 +232,16 @@
 
         const segunda = document.createElement("tr");
         ["Escrito", "Oral", "Promedio"].forEach(texto => {
-            agregarCelda(segunda, texto, "", { encabezado: true });
+            agregarCelda(segunda, texto, "", { encabezado: true, colSpan: 2 });
         });
         thead.appendChild(segunda);
+
+        const tercera = document.createElement("tr");
+        for (let i = 0; i < 3; i++) {
+            agregarCelda(tercera, "N°", "", { encabezado: true });
+            agregarCelda(tercera, "Lts.", "", { encabezado: true });
+        }
+        thead.appendChild(tercera);
         tabla.appendChild(thead);
 
         const tbody = document.createElement("tbody");
@@ -262,7 +274,7 @@
                 agregarCelda(fila, "");
                 agregarCelda(fila, "", "student-name", { colSpan: 2 });
             }
-            for (let j = 0; j < 3; j++) agregarCelda(fila, "");
+            for (let j = 0; j < 6; j++) agregarCelda(fila, "");
             tbody.appendChild(fila);
         }
         tabla.appendChild(tbody);

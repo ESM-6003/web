@@ -9978,23 +9978,25 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .hero-brand .line-1 {
-  color: var(--logo-black);
+  color: var(--logo-white);
   font-family: 'Nunito Sans', 'Futura PT', Futura, 'Trebuchet MS', sans-serif;
   font-weight: 900;
   letter-spacing: 1px;
   font-size: 3rem;
   line-height: 1;
   margin: 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .hero-brand .line-2 {
-  color: #2a0008;
+  color: var(--logo-white);
   font-family: 'Nunito Sans', 'Futura PT', Futura, 'Trebuchet MS', sans-serif;
   font-weight: 900;
   letter-spacing: 1.5px;
   font-size: 1.95rem;
   line-height: 1;
   margin: 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .brand-ribbon {

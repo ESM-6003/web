@@ -36,6 +36,10 @@
     .ok { background: #edf6ee; border-color: #8bbf93; color: #1f5a2a; border-left-color: #2f8a41; }
     .err { background: #fbeaea; border-color: #e0a5a5; color: #8a1f1f; }
     .nota { font-size: 12px; color: var(--soft); margin-top: 6px; }
+    .instrucciones { margin: 0 0 14px; padding: 12px 16px; border-left: 4px solid var(--accent); background: #f4ecee; border-radius: 10px; font-size: 13px; line-height: 1.55; }
+    .instrucciones strong { color: var(--accent); }
+    .instrucciones ol { margin: 6px 0 0; padding-left: 20px; }
+    .ayuda-mail { margin-top: 10px; }
     #preview { max-width: 100%; max-height: 220px; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; }
     .correlativas { font-size: 13px; padding: 8px 11px; }
     .libreta-slot { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #faf9f6; }
@@ -55,6 +59,17 @@
         </div>
     </div>
     <h1>Inscripción a Mesas de Examen</h1>
+
+    <div class="aviso instrucciones">
+        <strong>Cómo inscribirte</strong>
+        <ol>
+            <li>Ingresá tu mail, legajo, DNI, nombre y apellido. Podés usar “Buscar” para completar tus datos con el legajo.</li>
+            <li>Elegí la condición, carrera, año y hasta cuatro materias. Revisá las correlativas y adjuntá la documentación requerida.</li>
+            <li>Es importante que tengas a mano tu libreta para sacar fotos de las paginas que contienen las calificaciones de materias correlativas.</li>
+            <li>Adjuntá el comprobante de transferencia cuando corresponda y aceptá la declaración jurada.</li>
+            <li>Presioná “Inscribirme a la mesa”, verificá las materias y confirmá. Se descargará automáticamente tu certificado de inscripción.</li>
+        </ol>
+    </div>
 
     <form id="form" novalidate autocomplete="on">
         <div class="card">
@@ -142,9 +157,15 @@
         <div class="row" style="margin-top:12px">
             <button type="submit" id="enviar">Inscribirme a la mesa</button>
         </div>
+        <div class="aviso ayuda-mail">
+            El certificado de inscripción también será enviado a tu mail. Si no lo recibís en unos minutos, revisá la carpeta de spam o escribí a
+            <a href="mailto:inscripcionesesm@gmail.com">inscripcionesesm@gmail.com</a>.
+        </div>
     </form>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="js/catalogo_materias.js"></script>
 <script src="js/correlativas_mesas.js"></script>
 <script>
@@ -189,11 +210,7 @@ selC.addEventListener("change", () => {
 });
 
 selA.addEventListener("change", () => {
-    materiasSeleccionadas = [];
-    fotosLibreta = {};
     renderizarMaterias();
-    actualizarCorrelativas();
-    actualizarEstadoComprobante();
 });
 
 function renderizarMaterias() {
@@ -518,6 +535,69 @@ function mostrar(texto, tipo = "") {
     m.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+async function descargarCertificado(registros) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error("No se pudo cargar el generador de PDF.");
+    }
+    const datos = registros[0];
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    let y = 14;
+    try {
+        const img = new Image();
+        img.src = "img/icono.png";
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        const alto = 18;
+        doc.addImage(canvas.toDataURL("image/png"), "PNG", 14, y, alto * img.naturalWidth / img.naturalHeight, alto);
+    } catch (err) { /* El certificado se genera aunque el logo no esté disponible. */ }
+
+    doc.setFont("helvetica", "bold").setFontSize(12);
+    doc.text("Escuela Superior de Música", 44, y + 7);
+    doc.setFontSize(9).setTextColor(127, 0, 23);
+    doc.text("de la Provincia de Salta - José Lo Giudice", 44, y + 13);
+    doc.setTextColor(0);
+    y += 26;
+    doc.setFontSize(15).setTextColor(127, 0, 23);
+    doc.text("CERTIFICADO DE INSCRIPCIÓN A MESAS DE EXAMEN", 105, y, { align: "center" });
+    doc.setTextColor(0).setFontSize(10);
+    y += 12;
+
+    [
+        ["Nombre y Apellido:", datos.nombre],
+        ["DNI:", datos.dni],
+        ["Legajo:", datos.legajo],
+        ["Mail:", datos.email],
+        ["Fecha de emisión:", new Date().toLocaleString("es-AR")]
+    ].forEach(([etiqueta, valor]) => {
+        doc.setFont("helvetica", "bold").text(etiqueta, 14, y);
+        doc.setFont("helvetica", "normal").text(String(valor), 53, y);
+        y += 7;
+    });
+
+    doc.autoTable({
+        startY: y + 3,
+        head: [["Materia", "Carrera", "Año", "Condición"]],
+        body: registros.map(r => [r.materia, r.carrera, r.anio, r.condicion]),
+        styles: { fontSize: 8.5, cellPadding: 2, lineColor: [190, 190, 190], lineWidth: 0.1 },
+        headStyles: { fillColor: [127, 0, 23], textColor: 255 },
+        columnStyles: { 0: { cellWidth: 65 }, 1: { cellWidth: 78 } }
+    });
+
+    const finalY = Math.max(doc.lastAutoTable.finalY + 16, y + 25);
+    doc.setFont("helvetica", "bold").setFontSize(9);
+    doc.text("Declaración jurada: aceptada", 14, finalY);
+    doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(90);
+    doc.text(
+        "Este certificado acredita el registro de la inscripción. La validez del pago y la documentación está sujeta a verificación por la institución.",
+        105, finalY + 10, { align: "center", maxWidth: 175 }
+    );
+    const nombreArchivo = `Certificado_inscripcion_${datos.legajo}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    doc.save(nombreArchivo);
+}
+
 function validar() {
     const v = id => $(id).value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return "Ingresá un mail válido.";
@@ -573,6 +653,8 @@ $("form").addEventListener("submit", async e => {
     const error = validar();
     if (error) return mostrar(error, "err");
     if (!MESAS_URL) return mostrar("La inscripción todavía no está configurada (falta la URL del Apps Script).", "err");
+    const listaMaterias = materiasSeleccionadas.map(materia => `• ${materia}`).join("\n");
+    if (!confirm(`Te estás por inscribir a estas materias:\n\n${listaMaterias}\n\nSi la información es correcta, presioná Aceptar.`)) return;
     const btn = $("enviar"); btn.disabled = true; btn.textContent = "Enviando...";
     const v = id => $(id).value.trim();
     
@@ -598,7 +680,14 @@ $("form").addEventListener("submit", async e => {
                     .filter(Boolean)
             })
         });
-        mostrar(`¡Listo! Registramos tu inscripción a ${materiasSeleccionadas.length} materia${materiasSeleccionadas.length > 1 ? "s" : ""}. En unos minutos te enviamos el comprobante a ${v("email")}. Si no lo ves, revisá la carpeta de spam.`, "ok");
+        let textoPdf = "";
+        try {
+            await descargarCertificado(registros);
+            textoPdf = "Tu certificado de inscripción se descargó automáticamente.";
+        } catch (err) {
+            textoPdf = "La inscripción fue enviada, pero no se pudo descargar el certificado.";
+        }
+        mostrar(`¡Listo! Registramos tu inscripción a ${registros.length} materia${registros.length > 1 ? "s" : ""}. ${textoPdf} El certificado también fue enviado a ${v("email")}. Si no lo recibís, revisá la carpeta de spam o escribí a inscripcionesesm@gmail.com.`, "ok");
         $("form").reset(); comprobante = null; $("previews").innerHTML = "";
         fotosLibreta = {}; aceptaDeclaracion = false;
         materiasSeleccionadas = [];
