@@ -1,0 +1,1743 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador Web de Listados</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #2f2e34;
+      --ink-soft: #6b6a75;
+      --card: rgba(255, 255, 255, 0.94);
+      --line: #d9d5cc;
+      --accent: #7f0017;
+      --accent-deep: #5f0011;
+      --ok: #1b7f3a;
+      --warn: #9d5f05;
+      --err: #a11a1a;
+      --radius: 14px;
+      --shadow: 0 14px 42px rgba(64, 40, 22, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Nunito Sans", "Futura PT", Futura, "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(127, 0, 23, 0.12), transparent 34%),
+        radial-gradient(circle at 84% 0%, rgba(8, 8, 8, 0.08), transparent 36%),
+        linear-gradient(160deg, #f8f7f3, #efede7);
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      width: min(980px, 94vw);
+      margin: 24px auto;
+      padding: 18px;
+      border: 1px solid #e4ddd4;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(252, 250, 246, 0.96));
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 0 0 14px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .brand img { height: 64px; }
+    .brand .l1 {
+      color: #080808;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    .brand .l2 {
+      color: var(--accent);
+      font-size: .85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--accent);
+      font-size: clamp(1.4rem, 2.2vw, 2rem);
+      font-weight: 800;
+    }
+
+    .sub {
+      margin: 10px 0 0;
+      color: var(--ink-soft);
+      line-height: 1.35;
+      max-width: 65ch;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+
+    .field {
+      grid-column: span 12;
+    }
+
+    .field label {
+      display: inline-block;
+      margin: 0 0 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .input-file {
+      width: 100%;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .source-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .source-controls select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .source-controls button {
+      min-height: 44px;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: linear-gradient(120deg, var(--accent), var(--accent-deep));
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .source-controls button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0;
+      color: var(--ink-soft);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .format-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .format-label {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .format-choice {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, 0.72);
+      font-size: 0.88rem;
+      color: var(--ink);
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+
+    .btn.full {
+      background: linear-gradient(120deg, var(--accent), var(--accent-deep));
+      box-shadow: 0 8px 18px rgba(127, 0, 23, 0.2);
+    }
+
+    .btn.saeta {
+      border: 1px solid var(--accent);
+      background: #fff;
+      color: var(--accent);
+      box-shadow: none;
+    }
+
+    .btn.massive {
+      background: linear-gradient(120deg, #080808, #353535);
+      box-shadow: 0 8px 18px rgba(8, 8, 8, 0.2);
+    }
+
+    .log {
+      font-family: Consolas, Menlo, Monaco, monospace;
+      white-space: pre-wrap;
+      font-size: 0.83rem;
+      line-height: 1.4;
+      background: rgba(22, 33, 46, 0.92);
+      color: #d6e6ff;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 170px;
+      max-height: 280px;
+      overflow: auto;
+      margin-top: 12px;
+      border: 1px solid rgba(214, 230, 255, 0.16);
+    }
+
+    .ok { color: #93f2b0; }
+    .warn { color: #ffd37a; }
+    .err { color: #ff8e8e; }
+
+    .foot {
+      margin-top: 12px;
+      color: var(--ink-soft);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 880px) {
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .wrap {
+        width: calc(100% - 20px);
+        margin: 10px auto;
+        padding: 14px;
+      }
+
+      .brand img { height: 50px; }
+      .brand .l1 { font-size: .9rem; line-height: 1.2; }
+      .brand .l2 { font-size: .72rem; line-height: 1.25; }
+
+      .source-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .source-controls button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="brand">
+        <img src="img/icono.png" alt="Logo Escuela Superior de Música">
+        <div>
+          <div class="l1">Escuela Superior de Música</div>
+          <div class="l2">de la Provincia de Salta - José Lo Giudice</div>
+        </div>
+      </div>
+      <h1>Generador Web de Listados</h1>
+      <p class="sub">
+        Cargá un listado desde las planillas institucionales o subí un archivo CSV/XLSX para descargar los informes.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="grid">
+        <div class="field">
+          <label for="sourceSheet">Fuente de Google Sheets</label>
+          <div class="source-controls">
+            <select id="sourceSheet">
+              <option value="">-- Seleccionar listado institucional --</option>
+              <option value="tap">Trayecto Artístico Profesional (TAP)</option>
+              <option value="talleres">Talleres de Jóvenes y Adultos</option>
+              <option value="im">Iniciación Musical y Coro de Niños</option>
+            </select>
+            <button id="loadSheet" type="button" disabled>Cargar planilla</button>
+          </div>
+          <div class="divider">O DESDE TU EQUIPO</div>
+          <label for="sourceFile">Archivo de entrada (.csv o .xlsx)</label>
+          <input id="sourceFile" class="input-file" type="file" accept=".csv,.xlsx,.xls" />
+          <div class="meta">
+            <span class="pill" id="fileName">Sin archivo</span>
+            <span class="pill" id="rowsInfo">Filas: -</span>
+            <span class="pill" id="readyInfo">Estado: esperando fuente</span>
+          </div>
+          <div class="format-row">
+            <span class="format-label">Formato de salida:</span>
+            <label class="format-choice"><input type="radio" name="outputFormat" value="pdf" checked> PDF</label>
+            <label class="format-choice"><input type="radio" name="outputFormat" value="xlsx"> XLSX</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnCompleto" class="btn full" disabled>
+          Listado completo de estudiantes
+        </button>
+        <button id="btnSaeta" class="btn saeta" disabled>
+          Listado SAETA
+        </button>
+        <button id="btnMasivo" class="btn massive" disabled>
+          TODAS LAS MATERIAS Y COMISIONES
+        </button>
+        <button id="btnAsistencia" class="btn massive" disabled>
+          Asistencia: Todas las Materias y Comisiones
+        </button>
+        <button id="btnComisionMateriaProfesor" class="btn full" disabled>
+          Cantidad de Estudiantes por Curso
+        </button>
+        <button id="btnMovimientoAlumnos" class="btn saeta" disabled>
+          Movimiento de Alumnos
+        </button>
+      </div>
+
+      <div id="log" class="log">[INFO] Esperando una fuente de datos...</div>
+      <p class="foot">
+        Nota: en la opcion 3 se descarga un archivo ZIP con todos los archivos del formato elegido y el resumen V2.
+      </p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <script>
+    const fileInput = document.getElementById("sourceFile");
+    const sourceSheet = document.getElementById("sourceSheet");
+    const loadSheet = document.getElementById("loadSheet");
+    const fileName = document.getElementById("fileName");
+    const rowsInfo = document.getElementById("rowsInfo");
+    const readyInfo = document.getElementById("readyInfo");
+    const logBox = document.getElementById("log");
+
+    const btnCompleto = document.getElementById("btnCompleto");
+    const btnSaeta = document.getElementById("btnSaeta");
+    const btnMasivo = document.getElementById("btnMasivo");
+    const btnAsistencia = document.getElementById("btnAsistencia");
+    const btnComisionMateriaProfesor = document.getElementById("btnComisionMateriaProfesor");
+    const btnMovimientoAlumnos = document.getElementById("btnMovimientoAlumnos");
+    const outputFormatInputs = document.querySelectorAll("input[name='outputFormat']");
+
+    const invalidComisionValues = [
+      "informacion adicional:",
+      "informacion adicional",
+      "comision:",
+      "comision",
+      "sin horario definido"
+    ];
+
+    const invalidProfesorValues = [
+      "comision:",
+      "comision",
+      "informacion adicional:",
+      "sin horario definido"
+    ];
+
+    let sourceRows = [];
+    let sourceFile = null;
+    let logoInstitucional = null;
+
+    const FUENTES_SHEETS = {
+      tap: {
+        titulo: "Trayecto Artístico Profesional (TAP)",
+        sheetId: "1YoyK2aw8x-RJAANB4enPna8HWspLML8aAYr4D_epI2s",
+        hoja: "Inscripciones"
+      },
+      talleres: {
+        titulo: "Talleres de Jóvenes y Adultos",
+        sheetId: "1Mrfac8D86kZqDKJZJMR1qKe7j6E4bqTQKNPMTW_5TvY",
+        hoja: "Inscripciones"
+      },
+      im: {
+        titulo: "Iniciación Musical y Coro de Niños",
+        sheetId: "1QRTPIEaMHVOR4SqIbf6jMFqnEVmxQJFmlpDAUTD0GRA",
+        hoja: "Inscripciones"
+      }
+    };
+
+    function stamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    }
+
+    function log(msg, level = "info") {
+      const cls = level === "error" ? "err" : level === "warn" ? "warn" : "ok";
+      const safe = String(msg).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      logBox.innerHTML += `\n<span class="${cls}">${safe}</span>`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function clearLog() {
+      logBox.innerHTML = "[INFO]";
+    }
+
+    function setButtons(enabled) {
+      btnCompleto.disabled = !enabled;
+      btnSaeta.disabled = !enabled;
+      btnMasivo.disabled = !enabled;
+      btnAsistencia.disabled = !enabled;
+      btnComisionMateriaProfesor.disabled = !enabled;
+      btnMovimientoAlumnos.disabled = !enabled;
+      readyInfo.textContent = enabled ? "Estado: fuente lista" : "Estado: esperando fuente";
+    }
+
+    function getOutputFormat() {
+      for (const input of outputFormatInputs) {
+        if (input.checked) return input.value;
+      }
+      return "pdf";
+    }
+
+    function normalizeHeader(text) {
+      return String(text || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+    }
+
+    function normalizeText(text) {
+      return String(text || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    function titleCaseSimple(text) {
+      const words = String(text || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    }
+
+    function normalizarNombre(text) {
+      const excepciones = new Set(["de", "del", "la", "los", "las", "y", "e"]);
+      const words = String(text || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return "";
+      return words.map((w, i) => {
+        if (i === 0 || i === words.length - 1) {
+          return w.charAt(0).toUpperCase() + w.slice(1);
+        }
+        if (excepciones.has(w)) {
+          return w;
+        }
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      }).join(" ");
+    }
+
+    function formatDate(fecha) {
+      if (!String(fecha || "").trim()) {
+        return "-";
+      }
+
+      const raw = String(fecha).trim();
+      const patterns = [
+        { re: /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/, mode: "dmy4" },
+        { re: /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2})$/, mode: "dmy2" },
+        { re: /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/, mode: "ymd" }
+      ];
+
+      for (const p of patterns) {
+        const m = raw.match(p.re);
+        if (!m) continue;
+
+        let d;
+        let mth;
+        let y;
+
+        if (p.mode === "dmy4") {
+          d = Number(m[1]);
+          mth = Number(m[2]);
+          y = Number(m[3]);
+        } else if (p.mode === "dmy2") {
+          d = Number(m[1]);
+          mth = Number(m[2]);
+          const yy = Number(m[3]);
+          y = yy <= 26 ? Number(`20${m[3]}`) : Number(`19${m[3]}`);
+        } else {
+          y = Number(m[1]);
+          mth = Number(m[2]);
+          d = Number(m[3]);
+        }
+
+        if (d >= 1 && d <= 31 && mth >= 1 && mth <= 12 && y >= 1900 && y <= 2030) {
+          return `${String(d).padStart(2, "0")}/${String(mth).padStart(2, "0")}/${y}`;
+        }
+      }
+
+      return "-";
+    }
+
+    function getEdad(row) {
+      const explicit = String(row.edad || "").trim();
+      if (/^\d{1,3}$/.test(explicit)) {
+        return explicit;
+      }
+
+      const formatted = formatDate(row.fecha_nacimiento);
+      if (formatted === "-") return "-";
+
+      const match = formatted.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!match) return "-";
+
+      const birth = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+      if (Number.isNaN(birth.getTime())) return "-";
+
+      const now = new Date();
+      let age = now.getFullYear() - birth.getFullYear();
+      const beforeBirthday = now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate());
+      if (beforeBirthday) age -= 1;
+
+      return age >= 0 ? String(age) : "-";
+    }
+
+    function uniqueStudentKey(row) {
+      const dni = String(row.dni || "").trim();
+      if (dni) return `dni:${dni}`;
+      return `alt:${String(row.apellido || "").toLowerCase()}|${String(row.nombre || "").toLowerCase()}|${String(row.telefono || "").trim()}|${String(row.fecha_nacimiento || "").trim()}`;
+    }
+
+    function dedupeStudents(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = uniqueStudentKey(row);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+      }
+
+      const out = [];
+      for (const regs of groups.values()) {
+        regs.sort((a, b) => countCompleteFields(b) - countCompleteFields(a));
+        out.push(regs[0]);
+      }
+      return out;
+    }
+
+    function normalizeGenero(value) {
+      const v = normalizeText(value).toLowerCase();
+      if (!v) return "Otrx";
+      if (v.startsWith("f") || v.includes("muj") || v.includes("fem")) return "Femenino";
+      if (v.startsWith("m") || v.includes("var") || v.includes("masc") || v.includes("hom")) return "Masculino";
+      return "Otrx";
+    }
+
+    function countCompleteFields(reg) {
+      let count = 0;
+      for (const v of Object.values(reg)) {
+        const t = String(v || "").trim().toLowerCase();
+        if (t && t !== "no" && t !== "n/a") {
+          count += 1;
+        }
+      }
+      return count;
+    }
+
+    function cleanComision(comision) {
+      if (!String(comision || "").trim()) {
+        return "";
+      }
+      const source = String(comision).trim();
+      const normalized = normalizeText(source).toLowerCase();
+
+      if (invalidComisionValues.includes(normalized)) {
+        return "";
+      }
+
+      for (const invalid of invalidComisionValues) {
+        if (normalized.startsWith(invalid)) {
+          return "";
+        }
+      }
+
+      return source;
+    }
+
+    function hasSaeta(value) {
+      const v = String(value || "").trim().toUpperCase();
+      return ["SI", "SÍ", "SÃ", "S\u00CD"].includes(v);
+    }
+
+    function estadoSiNo(value) {
+      const normalized = normalizeText(value).toLowerCase();
+      return ["si", "sí", "s", "true", "1", "firmo", "firmó", "firmada", "firmado", "acepta", "aceptado"].includes(normalized) ? "Sí" : "No";
+    }
+
+    function detalleDiscapacidad(tiene, cual) {
+      const respuesta = estadoSiNo(tiene);
+      if (respuesta === "Sí") return String(cual || "").trim() || "Sí";
+      if (String(cual || "").trim() && !String(tiene || "").trim()) return String(cual).trim();
+      return "No";
+    }
+
+    function mapRow(raw) {
+      const row = {};
+      for (const [key, value] of Object.entries(raw || {})) {
+        row[normalizeHeader(key)] = String(value ?? "").trim();
+      }
+
+      const read = (...keys) => {
+        for (const k of keys) {
+          if (row[k] !== undefined) return row[k];
+        }
+        return "";
+      };
+
+      return {
+        nombre: read("nombre", "nombres"),
+        apellido: read("apellido", "apellidos"),
+        dni: read("dni", "documento", "documento_nro", "documento_numero"),
+        legajo: read("legajo"),
+        edad: read("edad"),
+        fecha_nacimiento: read("fecha_nacimiento", "fecha_de_nacimiento", "fecha_nac", "nacimiento"),
+        direccion: read("direccion", "domicilio", "direccion_domicilio"),
+        telefono: read("telefono", "telefono_celular", "celular", "telefono_de_contacto"),
+        email: read("email", "correo", "correo_electronico", "mail"),
+        saeta: read("saeta", "solicita_saeta", "tarjeta_saeta"),
+        materia: read("materia", "catedra"),
+        profesor: read("profesor", "docente"),
+        comision: read("comision", "comision_turno"),
+        anio_cursado: read("anio_cursado", "ano_cursado", "anio", "ano", "año", "año_cursado"),
+        trayecto: read("trayecto", "carrera", "trayecto_carrera"),
+        genero: read("genero", "sexo", "identidad_genero"),
+        nacionalidad: read("nacionalidad", "pais", "pais_origen"),
+        discapacidad: read("discapacidad", "tiene_discapacidad", "posee_discapacidad"),
+        discapacidad_cual: read("discapacidad_cual", "cual_discapacidad", "tipo_discapacidad", "detalle_discapacidad"),
+        sesion_imagen: read(
+          "permiso", "sesion_de_imagen", "sesion_imagen", "cesion_de_imagen", "cesion_imagen",
+          "autorizacion_de_uso_de_imagen", "autorizacion_uso_imagen", "autorizacion_imagen",
+          "uso_de_imagen", "firma_sesion_imagen", "firma_cesion_imagen"
+        ),
+        __raw: row
+      };
+    }
+
+    function parseCsvText(text) {
+      const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return [];
+
+      const parseLine = (line) => {
+        const out = [];
+        let cur = "";
+        let q = false;
+
+        for (let i = 0; i < line.length; i += 1) {
+          const ch = line[i];
+          const next = line[i + 1];
+
+          if (ch === '"') {
+            if (q && next === '"') {
+              cur += '"';
+              i += 1;
+            } else {
+              q = !q;
+            }
+          } else if (ch === "," && !q) {
+            out.push(cur);
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+
+        out.push(cur);
+        return out;
+      };
+
+      const headers = parseLine(lines[0]);
+      const rows = [];
+
+      for (let i = 1; i < lines.length; i += 1) {
+        const vals = parseLine(lines[i]);
+        const row = {};
+        headers.forEach((h, idx) => {
+          row[h] = vals[idx] ?? "";
+        });
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    async function readInputFile(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const buffer = await file.arrayBuffer();
+
+      if (ext === "csv") {
+        const text = new TextDecoder("utf-8").decode(buffer);
+        return parseCsvText(text);
+      }
+
+      const wb = XLSX.read(buffer, { type: "array" });
+      const first = wb.SheetNames[0];
+      if (!first) {
+        return [];
+      }
+      const sheet = wb.Sheets[first];
+      return XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+    }
+
+    function readGoogleSheet(config) {
+      return new Promise((resolve, reject) => {
+        const callback = `__listados_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const script = document.createElement("script");
+        const finish = () => {
+          clearTimeout(timeout);
+          delete window[callback];
+          script.remove();
+        };
+        const timeout = setTimeout(() => {
+          finish();
+          reject(new Error("La planilla tardó demasiado en responder."));
+        }, 20000);
+
+        window[callback] = (data) => {
+          finish();
+          if (!data || data.status !== "ok" || !data.table) {
+            reject(new Error("La planilla no respondió correctamente."));
+            return;
+          }
+          const headers = data.table.cols.map((col, index) => col.label || `Columna ${index + 1}`);
+          const rows = data.table.rows.map((item) => {
+            const output = {};
+            headers.forEach((header, index) => {
+              const cell = item.c && item.c[index];
+              output[header] = cell && cell.v != null ? String(cell.f ?? cell.v).trim() : "";
+            });
+            return output;
+          }).filter((row) => Object.values(row).some(Boolean));
+          resolve(rows);
+        };
+
+        script.onerror = () => {
+          finish();
+          reject(new Error("No se pudo conectar con la planilla seleccionada."));
+        };
+        script.src = `https://docs.google.com/spreadsheets/d/${config.sheetId}/gviz/tq?sheet=${encodeURIComponent(config.hoja)}&headers=1&tq=${encodeURIComponent("select *")}&tqx=${encodeURIComponent(`out:json;responseHandler:${callback}`)}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    function cargarFilas(rawRows, etiqueta, fuente) {
+      sourceRows = rawRows.map(mapRow);
+      sourceFile = fuente;
+      fileName.textContent = `Fuente: ${etiqueta}`;
+      rowsInfo.textContent = `Filas: ${sourceRows.length}`;
+      if (!sourceRows.length) {
+        setButtons(false);
+        log("[WARN] La fuente no contiene filas procesables.", "warn");
+        return;
+      }
+      setButtons(true);
+      log(`[OK] Fuente lista. Filas procesadas: ${sourceRows.length}`);
+    }
+
+    function sortByApellidoNombre(rows) {
+      return rows.sort((a, b) => {
+        const ak = `${String(a.apellido || "").toLowerCase()}|${String(a.nombre || "").toLowerCase()}`;
+        const bk = `${String(b.apellido || "").toLowerCase()}|${String(b.nombre || "").toLowerCase()}`;
+        if (ak < bk) return -1;
+        if (ak > bk) return 1;
+        return 0;
+      });
+    }
+
+    function consolidateCompleto(groups) {
+      const out = [];
+
+      for (const [dni, regs] of groups.entries()) {
+        let nombre = "";
+        let apellido = "";
+        let direccion = "";
+        let fechaNac = "";
+        let legajo = "";
+        let telefono = "";
+
+        for (const r of regs) {
+          if (r.nombre && r.nombre.length > nombre.length) nombre = r.nombre;
+          if (r.apellido && r.apellido.length > apellido.length) apellido = r.apellido;
+          if (r.direccion && r.direccion.length > direccion.length) direccion = r.direccion;
+          if (r.fecha_nacimiento && !fechaNac) fechaNac = r.fecha_nacimiento;
+          if (r.legajo && !legajo) legajo = r.legajo;
+          if (r.telefono && !telefono) telefono = r.telefono;
+        }
+
+        out.push({
+          apellido: titleCaseSimple(apellido),
+          nombre: titleCaseSimple(nombre),
+          dni,
+          legajo: legajo || "-",
+          fecha_nacimiento: formatDate(fechaNac),
+          telefono: telefono || "-",
+          domicilio: direccion || "-"
+        });
+      }
+
+      return sortByApellidoNombre(out);
+    }
+
+    function consolidateSaeta(groups) {
+      const out = [];
+
+      for (const [dni, regs] of groups.entries()) {
+        let nombre = "";
+        let apellido = "";
+        let direccion = "";
+        let fechaNac = "";
+        let telefono = "";
+        let email = "";
+        let legajo = "";
+
+        for (const r of regs) {
+          if (r.nombre && r.nombre.length > nombre.length) nombre = r.nombre;
+          if (r.apellido && r.apellido.length > apellido.length) apellido = r.apellido;
+          if (r.direccion && r.direccion.length > direccion.length) direccion = r.direccion;
+          if (r.fecha_nacimiento && !fechaNac) fechaNac = r.fecha_nacimiento;
+          if (r.telefono && !telefono) telefono = r.telefono;
+          if (r.email && !email) email = r.email;
+          if (r.legajo && !legajo) legajo = r.legajo;
+        }
+
+        out.push({
+          apellido: titleCaseSimple(apellido),
+          nombre: titleCaseSimple(nombre),
+          dni,
+          legajo: legajo || "-",
+          fecha_nacimiento: formatDate(fechaNac),
+          domicilio: direccion || "-",
+          telefono: telefono || "-",
+          email: email || "-"
+        });
+      }
+
+      return sortByApellidoNombre(out);
+    }
+
+    function groupByDni(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const dni = String(row.dni || "").trim();
+        if (!dni) continue;
+        if (!groups.has(dni)) groups.set(dni, []);
+        groups.get(dni).push(row);
+      }
+      return groups;
+    }
+
+    function normalizeRowsV2(rows) {
+      return rows.map((r) => ({
+        ...r,
+        nombre: normalizarNombre(r.nombre),
+        apellido: normalizarNombre(r.apellido),
+        profesor: normalizarNombre(r.profesor),
+        nombre_padre: normalizarNombre(r.__raw?.nombre_padre || ""),
+        nombre_madre: normalizarNombre(r.__raw?.nombre_madre || "")
+      }));
+    }
+
+    function dedupeExactV2(rows) {
+      const groups = new Map();
+
+      for (const r of rows) {
+        const key = [
+          String(r.nombre || "").trim().toLowerCase(),
+          String(r.apellido || "").trim().toLowerCase(),
+          String(r.dni || "").trim(),
+          String(r.materia || "").trim().toLowerCase(),
+          String(r.profesor || "").trim().toLowerCase(),
+          String(r.comision || "").trim().toLowerCase()
+        ].join("||");
+
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      }
+
+      const unique = [];
+      let removed = 0;
+
+      for (const regs of groups.values()) {
+        if (regs.length === 1) {
+          unique.push(regs[0]);
+          continue;
+        }
+
+        regs.sort((a, b) => countCompleteFields(b) - countCompleteFields(a));
+        unique.push(regs[0]);
+        removed += regs.length - 1;
+      }
+
+      return { unique, removed };
+    }
+
+    function agruparV2(rows) {
+      const normalizedGroups = new Map();
+      const originals = new Map();
+      const descartados = [];
+      const counters = { sin_materia: 0, sin_profesor: 0, sin_ambos: 0, profesor_invalido: 0 };
+
+      for (const r of rows) {
+        const materia = String(r.materia || "").trim();
+        const profesor = String(r.profesor || "").trim();
+        const comision = cleanComision(String(r.comision || "").trim());
+
+        const profesorNorm = normalizeText(profesor).toLowerCase();
+
+        if (invalidProfesorValues.includes(profesorNorm)) {
+          counters.profesor_invalido += 1;
+          descartados.push(r);
+          continue;
+        }
+
+        if (!materia && !profesor) {
+          counters.sin_ambos += 1;
+          descartados.push(r);
+          continue;
+        }
+        if (!materia) {
+          counters.sin_materia += 1;
+          descartados.push(r);
+          continue;
+        }
+        if (!profesor) {
+          counters.sin_profesor += 1;
+          descartados.push(r);
+          continue;
+        }
+
+        const keyNorm = [
+          materia.toLowerCase(),
+          profesor.toLowerCase(),
+          comision.toLowerCase()
+        ].join("||");
+
+        if (!normalizedGroups.has(keyNorm)) {
+          normalizedGroups.set(keyNorm, []);
+          originals.set(keyNorm, [materia, profesor, comision]);
+        }
+
+        normalizedGroups.get(keyNorm).push(r);
+      }
+
+      const grupos = new Map();
+      for (const [normKey, regs] of normalizedGroups.entries()) {
+        const [materia, profesor, comision] = originals.get(normKey);
+        grupos.set([materia, profesor, comision], regs);
+      }
+
+      return { grupos, descartados, counters };
+    }
+
+    async function prepararLogoInstitucional() {
+      if (logoInstitucional) return;
+      const respuesta = await fetch("img/icono.png", { cache: "force-cache" });
+      if (!respuesta.ok) throw new Error("No se pudo cargar el logo institucional.");
+      const blob = await respuesta.blob();
+      logoInstitucional = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("No se pudo preparar el logo institucional."));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function makeDoc(title, subtitle, orientation = "portrait") {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation, unit: "pt", format: "a4" });
+      const ancho = doc.internal.pageSize.getWidth();
+      if (logoInstitucional) doc.addImage(logoInstitucional, "PNG", 24, 12, 42, 42);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(8, 8, 8);
+      doc.text("ESCUELA SUPERIOR DE MÚSICA - JOSÉ LO GIUDICE", 76, 22);
+      doc.setFontSize(7.5);
+      doc.setTextColor(127, 0, 23);
+      doc.text("DE LA PROVINCIA DE SALTA", 76, 34);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(127, 0, 23);
+      doc.text(title, 76, 49);
+
+      if (subtitle) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(75, 73, 80);
+        doc.text(doc.splitTextToSize(subtitle, ancho - 100), 76, 61);
+      }
+      doc.setDrawColor(127, 0, 23);
+      doc.setLineWidth(1);
+      doc.line(24, 70, ancho - 24, 70);
+
+      return doc;
+    }
+
+    function addTable(doc, head, body, startY = 80) {
+      doc.autoTable({
+        head: [head],
+        body,
+        startY,
+        styles: {
+          font: "helvetica",
+          fontSize: 7.5,
+          cellPadding: 3,
+          lineColor: [190, 196, 205],
+          lineWidth: 0.4,
+          valign: "top"
+        },
+        headStyles: {
+          fillColor: [127, 0, 23],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          halign: "center"
+        },
+        alternateRowStyles: {
+          fillColor: [248, 244, 245]
+        },
+        margin: { left: 24, right: 24 },
+        tableWidth: "auto"
+      });
+    }
+
+    function addFooter(doc, text) {
+      const pageCount = doc.getNumberOfPages();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      for (let i = 1; i <= pageCount; i += 1) {
+        doc.setPage(i);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(100, 110, 130);
+        doc.text(text, 24, pageHeight - 20);
+      }
+    }
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function sanitizeFilename(text, max = 60) {
+      return String(text || "")
+        .replace(/[\\/:*?"<>|]/g, "_")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, max) || "SinDato";
+    }
+
+    function createWorkbookBlob(sheetName, head, body) {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([head, ...body]);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+      const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      return new Blob([out], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+    }
+
+    function createSimplePdf(title, subtitle, head, body, footer) {
+      const doc = makeDoc(title, subtitle);
+      addTable(doc, head, body);
+      addFooter(doc, footer);
+      return doc.output("blob");
+    }
+
+    function createCompletoPdf(rows) {
+      const doc = makeDoc("Listado de Estudiantes Inscriptos", "Consolidado por DNI");
+      const body = rows.map((r, i) => [
+        String(i + 1),
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.fecha_nacimiento || "-",
+        r.telefono || "-",
+        r.domicilio || "-"
+      ]);
+
+      addTable(doc, ["N", "Apellido", "Nombre", "DNI", "Legajo", "Fecha Nac.", "Telefono", "Domicilio"], body);
+      addFooter(doc, `Generado: ${new Date().toLocaleString("es-AR")} | Total: ${rows.length}`);
+      return doc.output("blob");
+    }
+
+    function createCompletoXlsx(rows) {
+      const body = rows.map((r, i) => [
+        i + 1,
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.fecha_nacimiento || "-",
+        r.telefono || "-",
+        r.domicilio || "-"
+      ]);
+
+      return createWorkbookBlob(
+        "ListadoCompleto",
+        ["N", "Apellido", "Nombre", "DNI", "Legajo", "Fecha Nac.", "Telefono", "Domicilio"],
+        body
+      );
+    }
+
+    function createSaetaPdf(rows) {
+      const doc = makeDoc("Listado SAETA Estudiantil", "Solo estudiantes con SAETA = Si");
+      const body = rows.map((r, i) => [
+        String(i + 1),
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.fecha_nacimiento || "-",
+        r.telefono || "-",
+        r.email || "-"
+      ]);
+
+      addTable(doc, ["N", "Apellido", "Nombre", "DNI", "Legajo", "Fecha Nac.", "Telefono", "Email"], body);
+      addFooter(doc, `Generado: ${new Date().toLocaleString("es-AR")} | Total SAETA: ${rows.length}`);
+      return doc.output("blob");
+    }
+
+    function createSaetaXlsx(rows) {
+      const body = rows.map((r, i) => [
+        i + 1,
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.fecha_nacimiento || "-",
+        r.telefono || "-",
+        r.email || "-"
+      ]);
+
+      return createWorkbookBlob(
+        "ListadoSAETA",
+        ["N", "Apellido", "Nombre", "DNI", "Legajo", "Fecha Nac.", "Telefono", "Email"],
+        body
+      );
+    }
+
+    function createGrupoPdf(materia, profesor, comision, rows) {
+      const title = "Listado por Materia y Profesor";
+      const subtitle = `${materia} | ${profesor} | Comision: ${comision || "(Sin comision)"}`;
+      const doc = makeDoc(title, subtitle, "landscape");
+
+      const ordered = sortByApellidoNombre(rows.map((r) => ({
+        ...r,
+        apellido: normalizarNombre(r.apellido),
+        nombre: normalizarNombre(r.nombre),
+        fecha_nacimiento: formatDate(r.fecha_nacimiento)
+      })));
+
+      const body = ordered.map((r, i) => [
+        String(i + 1),
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.telefono || "-",
+        getEdad(r),
+        r.email || "-",
+        detalleDiscapacidad(r.discapacidad, r.discapacidad_cual),
+        estadoSiNo(r.sesion_imagen)
+      ]);
+
+      addTable(doc, ["N", "Apellido", "Nombre", "DNI", "Legajo", "Telefono", "Edad", "Email", "Discapacidad", "Sesión de Imagen"], body);
+      addFooter(doc, `Grupo: ${materia} - ${profesor} | Total: ${rows.length}`);
+      return doc.output("blob");
+    }
+
+    function createGrupoXlsx(materia, profesor, comision, rows) {
+      const ordered = sortByApellidoNombre(rows.map((r) => ({
+        ...r,
+        apellido: normalizarNombre(r.apellido),
+        nombre: normalizarNombre(r.nombre),
+        fecha_nacimiento: formatDate(r.fecha_nacimiento)
+      })));
+
+      const body = ordered.map((r, i) => [
+        i + 1,
+        r.apellido || "-",
+        r.nombre || "-",
+        r.dni || "-",
+        r.legajo || "-",
+        r.telefono || "-",
+        getEdad(r),
+        r.email || "-",
+        detalleDiscapacidad(r.discapacidad, r.discapacidad_cual),
+        estadoSiNo(r.sesion_imagen),
+        materia || "",
+        profesor || "",
+        comision || ""
+      ]);
+
+      return createWorkbookBlob(
+        "Grupo",
+        ["N", "Apellido", "Nombre", "DNI", "Legajo", "Telefono", "Edad", "Email", "Discapacidad", "Sesión de Imagen", "Materia", "Profesor", "Comision"],
+        body
+      );
+    }
+
+    const ENCABEZADOS_ASISTENCIA = Array.from({ length: 40 }, () => "");
+
+    function alumnosAsistencia(rows) {
+      return sortByApellidoNombre(dedupeStudents(rows).map((r) => ({
+        apellido: normalizarNombre(r.apellido),
+        nombre: normalizarNombre(r.nombre)
+      })));
+    }
+
+    function createAsistenciaPdf(materia, profesor, comision, rows) {
+      const alumnos = alumnosAsistencia(rows);
+      const subtitle = `${materia} | ${profesor} | Comisión: ${comision || "(Sin comisión)"}`;
+      const doc = makeDoc("Registro de Asistencia", subtitle, "landscape");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(75, 73, 80);
+      const body = alumnos.map((alumno, indice) => [
+        String(indice + 1),
+        `${alumno.apellido}${alumno.nombre ? ", " + alumno.nombre : ""}` || "-",
+        ...ENCABEZADOS_ASISTENCIA.map(() => "")
+      ]);
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const sideMargin = 24;
+      const widthNumber = 18;
+      const widthName = 180;
+      const widthDate = (pageWidth - sideMargin * 2 - widthNumber - widthName) / 40;
+      const columnStyles = {
+        0: { cellWidth: widthNumber, halign: "center", fontSize: 11 },
+        1: { cellWidth: widthName, fontSize: 11 }
+      };
+      for (let indice = 2; indice < 42; indice += 1) {
+        columnStyles[indice] = { halign: "center", cellWidth: widthDate };
+      }
+
+      doc.autoTable({
+        head: [["N", "Apellido y Nombre", ...ENCABEZADOS_ASISTENCIA]],
+        body,
+        startY: 80,
+        styles: {
+          font: "helvetica",
+          fontSize: 7,
+          cellPadding: 1,
+          minCellHeight: 20,
+          lineColor: [180, 180, 180],
+          lineWidth: 0.3,
+          valign: "middle",
+          overflow: "hidden"
+        },
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          fontStyle: "bold",
+          fontSize: 11,
+          halign: "center",
+          minCellHeight: 19
+        },
+        alternateRowStyles: { fillColor: [248, 244, 245] },
+        columnStyles,
+        margin: { left: sideMargin, right: sideMargin, bottom: 30 },
+        tableWidth: pageWidth - sideMargin * 2,
+        rowPageBreak: "avoid"
+      });
+      addFooter(doc, `${materia} - ${profesor} | Comisión: ${comision || "Sin comisión"} | Total: ${alumnos.length}`);
+      return doc.output("blob");
+    }
+
+    function createAsistenciaXlsx(materia, profesor, comision, rows) {
+      const alumnos = alumnosAsistencia(rows);
+      const body = alumnos.map((alumno, indice) => [
+        indice + 1,
+        `${alumno.apellido}${alumno.nombre ? ", " + alumno.nombre : ""}` || "-",
+        ...ENCABEZADOS_ASISTENCIA.map(() => "")
+      ]);
+      return createWorkbookBlob(
+        "Asistencia",
+        ["N", "Apellido y Nombre", ...ENCABEZADOS_ASISTENCIA],
+        body
+      );
+    }
+
+    function createPlanillaComisionMateriaProfesorPdf(rows) {
+      const body = rows.map((r) => [r.anio_cursado, r.profesor, r.materia, r.comision, r.cantidad]);
+      return createSimplePdf(
+        "Cantidad de Estudiantes por Curso",
+        "Resumen por Año de Cursado, Profesor, Materia y Comisión",
+        ["Año de Cursado", "Profesor", "Materia", "Comisión", "Cantidad de Estudiantes"],
+        body,
+        `Generado: ${new Date().toLocaleString("es-AR")} | Grupos: ${rows.length}`
+      );
+    }
+
+    function createPlanillaComisionMateriaProfesorXlsx(rows) {
+      const body = rows.map((r) => [r.anio_cursado, r.profesor, r.materia, r.comision, r.cantidad]);
+      return createWorkbookBlob(
+        "CantidadPorCurso",
+        ["Año de Cursado", "Profesor", "Materia", "Comisión", "Cantidad de Estudiantes"],
+        body
+      );
+    }
+
+    function createMovimientoAlumnosPdf(rows) {
+      const body = rows.map((r) => [r.anio_cursado, r.masculino, r.femenino, r.otrx]);
+      return createSimplePdf(
+        "Movimiento de Alumnos",
+        "Resumen por Año de Cursado",
+        ["Año de Cursado", "Masculino", "Femenino", "Otrx"],
+        body,
+        `Generado: ${new Date().toLocaleString("es-AR")} | Grupos: ${rows.length}`
+      );
+    }
+
+    function createMovimientoAlumnosXlsx(rows) {
+      const body = rows.map((r) => [r.anio_cursado, r.masculino, r.femenino, r.otrx]);
+      return createWorkbookBlob(
+        "MovimientoAlumnos",
+        ["Año de Cursado", "Masculino", "Femenino", "Otrx"],
+        body
+      );
+    }
+
+    function planillaComisionMateriaProfesor(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const comision = cleanComision(row.comision) || "Sin Comision";
+        const materia = String(row.materia || "").trim() || "Sin Materia";
+        const profesor = String(row.profesor || "").trim() || "Sin Profesor";
+        const anio = String(row.anio_cursado || "").trim() || "Sin Año";
+        const key = `${comision.toLowerCase()}||${materia.toLowerCase()}||${profesor.toLowerCase()}||${anio.toLowerCase()}`;
+        if (!groups.has(key)) {
+          groups.set(key, { comision, materia, profesor, anio_cursado: anio, students: new Set() });
+        }
+        groups.get(key).students.add(uniqueStudentKey(row));
+      }
+
+      return Array.from(groups.values())
+        .map((g) => ({ cantidad: g.students.size, comision: g.comision, materia: g.materia, profesor: g.profesor, anio_cursado: g.anio_cursado }))
+        .sort((a, b) => `${a.comision}|${a.materia}|${a.profesor}|${a.anio_cursado}`.localeCompare(`${b.comision}|${b.materia}|${b.profesor}|${b.anio_cursado}`, "es"));
+    }
+
+    function movimientoAlumnos(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const anio = String(row.anio_cursado || row.anio || row.ano || "Sin Año").trim() || "Sin Año";
+        if (!groups.has(anio)) {
+          groups.set(anio, { anio_cursado: anio, masculino: new Set(), femenino: new Set(), otrx: new Set() });
+        }
+
+        const key = uniqueStudentKey(row);
+        const genero = normalizeGenero(row.genero);
+        const bucket = genero === "Masculino" ? "masculino" : genero === "Femenino" ? "femenino" : "otrx";
+        groups.get(anio)[bucket].add(key);
+      }
+
+      return Array.from(groups.values())
+        .map((g) => ({ anio_cursado: g.anio_cursado, masculino: g.masculino.size, femenino: g.femenino.size, otrx: g.otrx.size }))
+        .sort((a, b) => String(a.anio_cursado).localeCompare(String(b.anio_cursado), "es"));
+    }
+
+    function createResumenV2Xlsx(estadisticas, totalValidos) {
+      const body = estadisticas.map((e) => [
+        e.materia,
+        e.profesor,
+        e.comision || "Sin com.",
+        String(e.cantidad)
+      ]);
+
+      body.push(["", "", "TOTAL VALIDOS", String(totalValidos)]);
+      return createWorkbookBlob("ResumenV2", ["Materia", "Profesor", "Comision", "Cantidad"], body);
+    }
+
+    function createResumenV2Pdf(estadisticas, totalValidos, totalDescartados) {
+      const doc = makeDoc("RESUMEN DE INSCRIPCIONES V2", "Normalizado y deduplicado");
+      const body = estadisticas.map((e) => [
+        e.materia,
+        e.profesor,
+        e.comision || "Sin com.",
+        String(e.cantidad)
+      ]);
+
+      body.push(["", "", "TOTAL VALIDOS", String(totalValidos)]);
+      addTable(doc, ["Materia", "Profesor", "Comision", "Cantidad"], body);
+
+      addFooter(
+        doc,
+        `Generado: ${new Date().toLocaleString("es-AR")} | Validos: ${totalValidos} | Descartados: ${totalDescartados}`
+      );
+
+      return doc.output("blob");
+    }
+
+    async function runCompleto() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando listado completo en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+      const groups = groupByDni(sourceRows);
+      const students = consolidateCompleto(groups);
+      const blob = outputFormat === "xlsx" ? createCompletoXlsx(students) : createCompletoPdf(students);
+      const filename = outputFormat === "xlsx" ? `listado_estudiantes_${stamp()}.xlsx` : `listado_estudiantes_${stamp()}.pdf`;
+      saveBlob(blob, filename);
+      log(`[OK] Archivo descargado: ${filename}`);
+      log(`[OK] Estudiantes unicos: ${students.length}`);
+    }
+
+    async function runSaeta() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando listado SAETA en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+      const saetaRows = sourceRows.filter((r) => hasSaeta(r.saeta));
+      const groups = groupByDni(saetaRows);
+      const students = consolidateSaeta(groups);
+      const blob = outputFormat === "xlsx" ? createSaetaXlsx(students) : createSaetaPdf(students);
+      const filename = outputFormat === "xlsx" ? `listado_estudiantes_SAETA_${stamp()}.xlsx` : `listado_estudiantes_SAETA_${stamp()}.pdf`;
+      saveBlob(blob, filename);
+      log(`[OK] Archivo descargado: ${filename}`);
+      log(`[OK] Registros SAETA: ${saetaRows.length}`);
+      log(`[OK] Estudiantes unicos SAETA: ${students.length}`);
+    }
+
+    async function runMasivoV2() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando listados masivos V2 en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+
+      const normalized = normalizeRowsV2(sourceRows);
+      const { unique, removed } = dedupeExactV2(normalized);
+      log(`[OK] Registros base: ${sourceRows.length}`);
+      log(`[OK] Duplicados exactos eliminados: ${removed}`);
+      log(`[OK] Registros unicos tras dedupe: ${unique.length}`);
+
+      const { grupos, descartados, counters } = agruparV2(unique);
+      log(`[OK] Grupos materia-profesor-comision: ${grupos.size}`);
+      if (descartados.length) {
+        log(`[WARN] Descartados: ${descartados.length}`);
+        log(`[WARN] sin_materia=${counters.sin_materia} | sin_profesor=${counters.sin_profesor} | sin_ambos=${counters.sin_ambos} | profesor_invalido=${counters.profesor_invalido}`);
+      }
+
+      const zip = new JSZip();
+      const estadisticas = [];
+      let totalValidos = 0;
+
+      const entries = Array.from(grupos.entries()).sort((a, b) => {
+        const aa = a[0].join("|").toLowerCase();
+        const bb = b[0].join("|").toLowerCase();
+        return aa.localeCompare(bb);
+      });
+
+      for (let i = 0; i < entries.length; i += 1) {
+        const [[materia, profesor, comision], regs] = entries[i];
+        const materiaClean = sanitizeFilename(materia, 100);
+        const profesorClean = sanitizeFilename(profesor, 50);
+        const comisionClean = comision ? sanitizeFilename(comision, 10) : "SinCom";
+        const fileName = `${materiaClean}_${profesorClean}_${comisionClean}.${outputFormat}`;
+
+        const blob = outputFormat === "xlsx"
+          ? createGrupoXlsx(materia, profesor, comision, regs)
+          : createGrupoPdf(materia, profesor, comision, regs);
+        zip.file(fileName, blob);
+
+        estadisticas.push({ materia, profesor, comision, cantidad: regs.length });
+        totalValidos += regs.length;
+
+        log(`[OK] [${i + 1}/${entries.length}] ${fileName} (${regs.length} estudiantes)`);
+      }
+
+      if (outputFormat === "xlsx") {
+        const resumenBlob = createResumenV2Xlsx(estadisticas, totalValidos);
+        zip.file("00_RESUMEN_INSCRIPCIONES_V2.xlsx", resumenBlob);
+      } else {
+        const resumenBlob = createResumenV2Pdf(estadisticas, totalValidos, descartados.length);
+        zip.file("00_RESUMEN_INSCRIPCIONES_V2.pdf", resumenBlob);
+      }
+
+      log("[INFO] Empaquetando ZIP...");
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const zipName = `listados_masivos_v2_${outputFormat}_${stamp()}.zip`;
+      saveBlob(zipBlob, zipName);
+
+      log(`[OK] Descarga completada: ${zipName}`);
+      log(`[OK] Archivos de grupos: ${entries.length}`);
+      log(`[OK] Resumen agregado: 00_RESUMEN_INSCRIPCIONES_V2.${outputFormat}`);
+    }
+
+    async function runAsistencia() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando asistencia de todas las materias y comisiones en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+
+      const normalized = normalizeRowsV2(sourceRows);
+      const { unique } = dedupeExactV2(normalized);
+      const { grupos } = agruparV2(unique);
+      const entries = Array.from(grupos.entries()).sort((a, b) =>
+        a[0].join("|").toLowerCase().localeCompare(b[0].join("|").toLowerCase(), "es")
+      );
+      const zip = new JSZip();
+
+      for (let i = 0; i < entries.length; i += 1) {
+        const [[materia, profesor, comision], regs] = entries[i];
+        const nombre = `Asistencia_${sanitizeFilename(materia, 90)}_${sanitizeFilename(profesor, 45)}_${sanitizeFilename(comision || "SinCom", 10)}.${outputFormat}`;
+        const blob = outputFormat === "xlsx"
+          ? createAsistenciaXlsx(materia, profesor, comision, regs)
+          : createAsistenciaPdf(materia, profesor, comision, regs);
+        zip.file(nombre, blob);
+        log(`[OK] [${i + 1}/${entries.length}] ${nombre}`);
+      }
+
+      const zipName = `asistencia_materias_comisiones_${outputFormat}_${stamp()}.zip`;
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      saveBlob(zipBlob, zipName);
+      log(`[OK] Descarga completada: ${zipName}`);
+      log(`[OK] Archivos de asistencia: ${entries.length}`);
+    }
+
+    async function runPlanillaComisionMateriaProfesor() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando Cantidad de Estudiantes por Curso en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+
+      const rows = planillaComisionMateriaProfesor(sourceRows);
+      const blob = outputFormat === "xlsx"
+        ? createPlanillaComisionMateriaProfesorXlsx(rows)
+        : createPlanillaComisionMateriaProfesorPdf(rows);
+
+      const filename = `planilla_comision_materia_profesor_${stamp()}.${outputFormat}`;
+      saveBlob(blob, filename);
+      log(`[OK] Archivo descargado: ${filename}`);
+      log(`[OK] Grupos: ${rows.length}`);
+    }
+
+    async function runMovimientoAlumnos() {
+      clearLog();
+      const outputFormat = getOutputFormat();
+      log(`[INFO] Generando Movimiento de Alumnos en ${outputFormat.toUpperCase()}...`);
+      if (outputFormat === "pdf") await prepararLogoInstitucional();
+
+      const rows = movimientoAlumnos(sourceRows);
+      const blob = outputFormat === "xlsx"
+        ? createMovimientoAlumnosXlsx(rows)
+        : createMovimientoAlumnosPdf(rows);
+
+      const filename = `movimiento_de_alumnos_${stamp()}.${outputFormat}`;
+      saveBlob(blob, filename);
+      log(`[OK] Archivo descargado: ${filename}`);
+      log(`[OK] Años de cursado: ${rows.length}`);
+    }
+
+    sourceSheet.addEventListener("change", () => {
+      loadSheet.disabled = !sourceSheet.value;
+    });
+
+    loadSheet.addEventListener("click", async () => {
+      const config = FUENTES_SHEETS[sourceSheet.value];
+      if (!config) return;
+      setButtons(false);
+      clearLog();
+      sourceRows = [];
+      sourceFile = null;
+      fileInput.value = "";
+      fileName.textContent = `Fuente: ${config.titulo}`;
+      rowsInfo.textContent = "Filas: leyendo...";
+      loadSheet.disabled = true;
+      loadSheet.textContent = "Cargando...";
+      log(`[INFO] Leyendo Google Sheets: ${config.titulo}`);
+      try {
+        const rawRows = await readGoogleSheet(config);
+        cargarFilas(rawRows, config.titulo, config);
+      } catch (err) {
+        rowsInfo.textContent = "Filas: error";
+        log(`[ERR] No se pudo leer la planilla. ${err?.message || err}`, "error");
+      } finally {
+        loadSheet.textContent = "Cargar planilla";
+        loadSheet.disabled = !sourceSheet.value;
+      }
+    });
+
+    fileInput.addEventListener("change", async (ev) => {
+      setButtons(false);
+      clearLog();
+
+      const file = ev.target.files?.[0];
+      sourceRows = [];
+      sourceFile = null;
+
+      if (!file) {
+        fileName.textContent = "Sin archivo";
+        rowsInfo.textContent = "Filas: -";
+        log("[WARN] No se selecciono archivo.", "warn");
+        return;
+      }
+
+      sourceSheet.value = "";
+      loadSheet.disabled = true;
+      fileName.textContent = `Archivo: ${file.name}`;
+      rowsInfo.textContent = "Filas: leyendo...";
+      log(`[INFO] Leyendo archivo: ${file.name}`);
+
+      try {
+        const rawRows = await readInputFile(file);
+        cargarFilas(rawRows, file.name, file);
+      } catch (err) {
+        rowsInfo.textContent = "Filas: error";
+        log(`[ERR] No se pudo leer el archivo. ${err?.message || err}`, "error");
+      }
+    });
+
+    btnCompleto.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runCompleto();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+
+    btnSaeta.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runSaeta();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+
+    btnMasivo.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runMasivoV2();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+
+    btnAsistencia.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runAsistencia();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+
+    btnComisionMateriaProfesor.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runPlanillaComisionMateriaProfesor();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+
+    btnMovimientoAlumnos.addEventListener("click", async () => {
+      try {
+        setButtons(false);
+        await runMovimientoAlumnos();
+      } finally {
+        setButtons(Boolean(sourceFile && sourceRows.length));
+      }
+    });
+  </script>
+</body>
+</html>
