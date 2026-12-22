@@ -104,6 +104,8 @@ Una **aplicación web moderna** (PWA) para el fichaje de docentes, estudiantes y
 
 ## 📱 Instalar en tu Teléfono
 
+Publica `pwa/` bajo HTTPS y abre la URL institucional en el teléfono. En Android usa Chrome → menú → **Instalar aplicación**; en iPhone usa Safari → **Compartir** → **Agregar a pantalla de inicio**. Para configurar passkeys, sigue la [guía del verificador WebAuthn](backend/passkeys/README.md); hasta completar ese despliegue, continúa usando el PIN.
+
 ### En Android (Chrome):
 1. Abre la app en Chrome
 2. Espera que se cargue

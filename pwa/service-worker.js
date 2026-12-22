@@ -3,27 +3,31 @@
  * Gestiona caché, sincronización y funcionamiento offline
  */
 
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.1.0';
 const CACHE_NAME = `esm-pwa-${CACHE_VERSION}`;
 
 // Archivos a cachear al instalar
 const STATIC_ASSETS = [
-  '/pwa/index.html',
-  '/pwa/css/pwa-style.css',
-  '/pwa/css/responsive.css',
-  '/pwa/js/app.js',
-  '/pwa/js/auth.js',
-  '/pwa/js/fichaje.js',
-  '/pwa/js/geolocation.js',
-  '/pwa/js/storage.js',
-  '/pwa/js/api.js',
-  '/pwa/js/utils.js',
-  '/pwa/js/modules/home.js',
-  '/pwa/js/modules/fichaje-personal.js',
-  '/pwa/js/modules/fichaje-terminal.js',
-  '/pwa/js/modules/historial.js',
-  '/pwa/manifest.json'
-];
+  'index.html',
+  'offline.html',
+  'manifest.json',
+  'css/pwa-style.css',
+  'css/responsive.css',
+  'js/config.js',
+  'js/app.js',
+  'js/api.js',
+  'js/auth.js',
+  'js/passkeys.js',
+  'js/geolocation.js',
+  'js/storage.js',
+  'js/utils.js',
+  'js/modules/home.js',
+  'js/modules/fichaje-personal.js',
+  'js/modules/fichaje-terminal.js',
+  'js/modules/historial.js',
+  'img/icon-192.svg',
+  'img/icon-512.svg'
+].map(path => new URL(path, self.registration.scope).href);
 
 /**
  * Instalar Service Worker
@@ -200,8 +204,7 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: event.data.text(),
-    icon: '/pwa/img/icon-192.png',
-    badge: '/pwa/img/badge-72.png',
+    icon: new URL('img/icon-192.svg', self.registration.scope).href,
     tag: 'esm-notification',
     requireInteraction: false
   };

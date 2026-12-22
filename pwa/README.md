@@ -9,7 +9,7 @@ Aplicación web progresiva para gestión administrativa y académica de la insti
 - **📱 Responsive**: Funciona perfectamente en celulares, tablets y computadoras
 - **📡 Offline First**: Accesible incluso sin conexión a internet
 - **⚡ Rápida**: Carga instantánea gracias al Service Worker
-- **🔐 Segura**: Autenticación con PIN, validación en servidor
+- **🔐 Acceso**: PIN alternativo y passkeys WebAuthn, al configurar el verificador
 - **📍 Geolocalización**: Validación de ubicación para fichaje
 - **💾 Almacenamiento Local**: Sincronización automática
 - **🎨 Diseño Moderno**: Interfaz limpia e intuitiva
@@ -21,6 +21,8 @@ Aplicación web progresiva para gestión administrativa y académica de la insti
 
 1. **Autenticación**
    - Login con DNI y PIN
+   - Login y confirmación de fichajes con passkey, cuando el verificador esté desplegado
+   - La PWA no recibe ni almacena huellas ni rostro
    - Control de sesión
    - Bloqueo por intentos fallidos
 
@@ -47,7 +49,6 @@ Aplicación web progresiva para gestión administrativa y académica de la insti
 - Consulta de horarios y materias
 - Carga de calificaciones
 - Comunicaciones institucionales
-- Autenticación biométrica (WebAuthn)
 
 ---
 
@@ -59,6 +60,8 @@ Aplicación web progresiva para gestión administrativa y académica de la insti
 2. Inicia sesión con tu DNI y PIN
 3. En el menú del navegador, selecciona "Instalar aplicación"
 4. ¡Listo! Ya puedes usar la app desde tu pantalla de inicio
+
+La PWA se instala desde el navegador en HTTPS; no se descarga como APK ni requiere tiendas. Para habilitar passkeys primero hay que desplegar el verificador y configurar sus secretos. Consulta [la guía de passkeys](./backend/passkeys/README.md); hasta entonces, usa el PIN.
 
 **Navegadores soportados:**
 - ✅ Chrome/Edge (Android)

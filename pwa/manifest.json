@@ -2,27 +2,13 @@
   "name": "ESM Salta - Escuela Superior de Música",
   "short_name": "ESM Salta",
   "description": "Aplicación de gestión administrativa y académica - Escuela Superior de Música de Salta N.º 6003",
-  "scope": "/pwa/",
-  "start_url": "/pwa/index.html",
+  "scope": "./",
+  "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#7f0017",
   "categories": ["education", "productivity"],
-  "screenshots": [
-    {
-      "src": "img/screenshot-540.png",
-      "sizes": "540x720",
-      "type": "image/png",
-      "form_factor": "narrow"
-    },
-    {
-      "src": "img/screenshot-1280.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide"
-    }
-  ],
   "icons": [
     {
       "src": "img/icon-192.svg",
@@ -42,25 +28,15 @@
       "name": "Registrar Ingreso",
       "short_name": "Ingreso",
       "description": "Registra tu ingreso a la institución",
-      "url": "/pwa/index.html?action=ingreso",
+      "url": "./index.html?action=ingreso",
       "icons": [{ "src": "img/icon-192.svg", "sizes": "192x192" }]
     },
     {
       "name": "Registrar Salida",
       "short_name": "Salida",
       "description": "Registra tu salida de la institución",
-      "url": "/pwa/index.html?action=salida",
+      "url": "./index.html?action=salida",
       "icons": [{ "src": "img/icon-192.svg", "sizes": "192x192" }]
     }
-  ],
-  "share_target": {
-    "action": "/pwa/share.html",
-    "method": "POST",
-    "enctype": "multipart/form-data",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url"
-    }
-  }
+  ]
 }
