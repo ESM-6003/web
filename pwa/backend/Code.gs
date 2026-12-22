@@ -135,7 +135,8 @@ function findUser(dni) {
         email: data[i][4],
         rol: data[i][5],
         estado: data[i][6],
-        pin: data[i][7] // Hash del PIN
+        pin: data[i][7],
+        pinSalt: data[i][8]
       };
     }
   }
@@ -202,9 +203,15 @@ function validateCredentials(dni, pin, terminalId = null) {
     };
   }
   
-  // Sheets puede devolver un PIN numérico aunque el cliente lo envíe como texto.
-  const storedPin = user.pin == null ? '' : String(user.pin).trim();
-  if (storedPin !== providedPin) {
+  const pinCheck = verifyUserPin_(user, providedPin);
+  if (pinCheck.configurationError) {
+    return {
+      success: false,
+      error: 'La verificación segura del PIN no está configurada',
+      code: 'PIN_CONFIGURATION_ERROR'
+    };
+  }
+  if (!pinCheck.valid) {
     // Registrar intento fallido
     logFailedAttempt(dni, terminalId);
     
@@ -245,7 +252,8 @@ function validateCredentials(dni, pin, terminalId = null) {
       email: user.email,
       rol: user.rol
     },
-    sessionToken: generateSessionToken(user.id)
+    sessionToken: generateSessionToken(user.id),
+    passkeySessionToken: generatePasskeySessionToken_(user)
   };
 }
 
@@ -260,6 +268,105 @@ function generateSessionToken(userId) {
   };
   
   return Utilities.base64Encode(JSON.stringify(payload));
+}
+
+function getPasskeySecret_() {
+  return PropertiesService.getScriptProperties().getProperty('ESM_PASSKEY_HMAC_SECRET');
+}
+
+function generatePasskeySessionToken_(user) {
+  const secret = getPasskeySecret_();
+  if (!secret) return null;
+
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const payload = {
+    sub: String(user.id),
+    dni: String(user.dni),
+    iat: issuedAt,
+    exp: issuedAt + (8 * 60 * 60),
+    method: 'pin'
+  };
+  const encodedPayload = Utilities.base64EncodeWebSafe(JSON.stringify(payload)).replace(/=+$/, '');
+  const signature = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(encodedPayload, secret)
+  ).replace(/=+$/, '');
+
+  return encodedPayload + '.' + signature;
+}
+
+function verifyInternalRequest_(payload) {
+  const secret = getPasskeySecret_();
+  if (!secret || !payload || !payload.timestamp || !payload.nonce ||
+      typeof payload.data !== 'string' || typeof payload.signature !== 'string') {
+    throw new Error('Solicitud interna no autorizada');
+  }
+
+  const timestamp = Number(payload.timestamp);
+  if (!Number.isFinite(timestamp) || Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
+    throw new Error('Solicitud interna vencida');
+  }
+
+  const message = String(payload.timestamp) + '\n' + payload.nonce + '\n' + payload.data;
+  const expected = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(message, secret)
+  ).replace(/=+$/, '');
+  if (!constantTimeEquals_(expected, payload.signature.replace(/=+$/, ''))) {
+    throw new Error('Firma interna inválida');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const cache = CacheService.getScriptCache();
+    const nonceKey = 'passkey_nonce_' + payload.nonce;
+    if (cache.get(nonceKey)) {
+      throw new Error('Solicitud interna repetida');
+    }
+    cache.put(nonceKey, '1', 300);
+  } finally {
+    lock.releaseLock();
+  }
+
+  return JSON.parse(payload.data);
+}
+
+function constantTimeEquals_(left, right) {
+  let difference = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    difference |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  }
+  return difference === 0;
+}
+
+function getPinSecret_() {
+  return PropertiesService.getScriptProperties().getProperty('ESM_PIN_HMAC_SECRET');
+}
+
+function hashPin_(pin, salt, secret) {
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(salt + ':' + pin, secret)
+  ).replace(/=+$/, '');
+}
+
+function verifyUserPin_(user, pin) {
+  const secret = getPinSecret_();
+  const salt = user.pinSalt == null ? '' : String(user.pinSalt).trim();
+
+  if (salt) {
+    if (!secret) return { valid: false, configurationError: true };
+    const storedHash = String(user.pin == null ? '' : user.pin).trim();
+    return { valid: constantTimeEquals_(hashPin_(pin, salt, secret), storedHash) };
+  }
+
+  const valid = user.pin != null && String(user.pin).trim() === pin;
+  if (valid && secret) {
+    const newSalt = Utilities.getUuid();
+    const newHash = hashPin_(pin, newSalt, secret);
+    getOrCreateSheet('usuarios').getRange(user.rowIndex, 8, 1, 2)
+      .setValues([[newHash, newSalt]]);
+  }
+  return { valid: valid };
 }
 
 /**
@@ -296,6 +403,93 @@ function getFailedAttempts(dni) {
   }
   
   return count;
+}
+
+function lookupUserForPasskey_(data) {
+  const user = findUser(data.dni);
+  if (!user || user.estado !== 'activo' ||
+      (data.userId && String(user.id) !== String(data.userId))) {
+    return { success: false, error: 'Usuario no disponible', code: 'USER_NOT_FOUND' };
+  }
+
+  return {
+    success: true,
+    user: {
+      id: String(user.id),
+      dni: String(user.dni),
+      nombre: String(user.nombre || ''),
+      apellido: String(user.apellido || ''),
+      email: String(user.email || ''),
+      rol: String(user.rol || '')
+    }
+  };
+}
+
+function registrarFichajeConPasskey_(params) {
+  const user = findUser(params.dni);
+  if (!user || user.estado !== 'activo' ||
+      String(user.id) !== String(params.userId)) {
+    return { success: false, error: 'Usuario no disponible', code: 'USER_NOT_FOUND' };
+  }
+
+  if (!['ingreso', 'salida'].includes(params.tipo)) {
+    return { success: false, error: 'Tipo de marcación inválido', code: 'INVALID_TYPE' };
+  }
+
+  const lat = Number(params.lat);
+  const lng = Number(params.lng);
+  const accuracy = Number(params.accuracy);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(accuracy)) {
+    return { success: false, error: 'Ubicación inválida', code: 'INVALID_LOCATION' };
+  }
+
+  const geoValidation = validateGeolocation(lat, lng, accuracy);
+  if (!geoValidation.valid) {
+    return {
+      success: false,
+      error: 'Ubicación fuera del rango permitido',
+      code: 'GEOLOCATION_OUT_OF_RANGE',
+      details: geoValidation
+    };
+  }
+
+  const fichajeId = generateId();
+  const timestamp = getNowISO();
+  const timestampLocal = getNowTimestamp();
+  getOrCreateSheet('fichajes').appendRow([
+    fichajeId,
+    timestamp,
+    timestampLocal,
+    user.dni,
+    user.id,
+    user.nombre,
+    user.apellido,
+    params.tipo,
+    'WebAuthn (Passkey)',
+    'celular',
+    '',
+    lat,
+    lng,
+    accuracy,
+    'validado',
+    ''
+  ]);
+  logAuditAction('fichaje_registrado_passkey', user.id, {
+    fichajeId: fichajeId,
+    tipo: params.tipo,
+    origen: 'celular'
+  });
+
+  return {
+    success: true,
+    fichajeId: fichajeId,
+    timestamp: timestamp,
+    usuario: user.nombre + ' ' + user.apellido,
+    tipo: params.tipo,
+    origen: 'celular',
+    message: params.tipo.charAt(0).toUpperCase() + params.tipo.slice(1) +
+      ' registrado correctamente'
+  };
 }
 
 // ============================================================================
@@ -516,6 +710,17 @@ function doPost(e) {
   
   try {
     const payload = JSON.parse(e.postData.contents);
+
+    if (path === 'internal/passkey/user-lookup' ||
+        path === 'internal/passkey/attendance') {
+      const internalData = verifyInternalRequest_(payload);
+      const internalResult = path === 'internal/passkey/user-lookup'
+        ? lookupUserForPasskey_(internalData)
+        : registrarFichajeConPasskey_(internalData);
+      return ContentService
+        .createTextOutput(JSON.stringify(internalResult))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     
     if (path === 'auth/validate') {
       const result = validateCredentials(payload.dni, payload.pin, payload.terminalId);
@@ -563,7 +768,7 @@ function initializeSpreadsheet() {
   if (usersSheet.getLastRow() === 0) {
     usersSheet.appendRow([
       'ID', 'DNI', 'Nombre', 'Apellido', 'Email', 
-      'Rol', 'Estado', 'PIN Hash'
+      'Rol', 'Estado', 'PIN Hash', 'PIN Salt'
     ]);
   }
   
@@ -610,7 +815,13 @@ function initializeSpreadsheet() {
  * Agregar usuario de prueba
  */
 function addTestUser() {
+  const secret = getPinSecret_();
+  if (!secret) {
+    throw new Error('Configura ESM_PIN_HMAC_SECRET antes de crear usuarios de prueba.');
+  }
+
   const sheet = getOrCreateSheet('usuarios');
+  const salt = Utilities.getUuid();
   sheet.appendRow([
     generateId(),
     '12345678',
@@ -619,7 +830,37 @@ function addTestUser() {
     'juan.perez@esm.edu.ar',
     'docente',
     'activo',
-    '123456' // PIN: será hasheado en futuro
+    hashPin_('123456', salt, secret),
+    salt
   ]);
   Logger.log('Usuario de prueba agregado');
+}
+
+function migratePlaintextPins() {
+  const secret = getPinSecret_();
+  if (!secret) {
+    throw new Error('Agrega ESM_PIN_HMAC_SECRET en las propiedades del script antes de migrar.');
+  }
+
+  const sheet = getOrCreateSheet('usuarios');
+  const lastRow = sheet.getLastRow();
+  sheet.getRange(1, 8).setValue('PIN Hash');
+  sheet.getRange(1, 9).setValue('PIN Salt');
+  if (lastRow < 2) return;
+
+  const values = sheet.getRange(2, 8, lastRow - 1, 2).getValues();
+  const migrated = values.map((row, index) => {
+    const hashOrPin = String(row[0] == null ? '' : row[0]).trim();
+    const salt = String(row[1] == null ? '' : row[1]).trim();
+    if (salt) return [hashOrPin, salt];
+    if (!/^\d{6}$/.test(hashOrPin)) {
+      throw new Error('PIN inválido o fila sin PIN en usuarios, fila ' + (index + 2));
+    }
+
+    const newSalt = Utilities.getUuid();
+    return [hashPin_(hashOrPin, newSalt, secret), newSalt];
+  });
+
+  sheet.getRange(2, 8, migrated.length, 2).setValues(migrated);
+  Logger.log('Migración de PIN completada: ' + migrated.length + ' filas revisadas.');
 }
