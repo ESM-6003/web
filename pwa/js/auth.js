@@ -7,6 +7,8 @@ class ESMAuth {
   constructor() {
     this.currentUser = this.loadUser();
     this.sessionToken = this.loadSessionToken();
+    this.passkeySessionToken = this.loadPasskeySessionToken();
+    this.passkeyAuthMethod = localStorage.getItem('esm_passkey_auth_method');
     this.maxFailedAttempts = 5;
     this.lockoutDuration = 15 * 60 * 1000; // 15 minutos
   }
@@ -27,25 +29,58 @@ class ESMAuth {
       const response = await esmApi.validateCredentials(dni, pin);
 
       if (!response.success) {
-        this.recordFailedAttempt(dni);
+        if (['INVALID_CREDENTIALS', 'USER_NOT_FOUND'].includes(response.code)) {
+          this.recordFailedAttempt(dni);
+        }
         return response;
       }
 
       // Guardár usuario y token
       this.setUser(response.user);
       this.setSessionToken(response.sessionToken);
+      this.setPasskeySessionToken(response.passkeySessionToken, 'pin');
       this.clearFailedAttempts(dni);
 
       console.log('[Auth] Login exitoso:', response.user.nombre);
       return response;
     } catch (error) {
       console.error('[Auth] Error en login:', error);
-      this.recordFailedAttempt(dni);
 
       return {
         success: false,
         error: 'Error de conexión. Verifica tu conexión a internet.',
         code: 'NETWORK_ERROR'
+      };
+    }
+  }
+
+  async loginWithPasskey(dni) {
+    if (this.isLockedOut(dni)) {
+      return {
+        success: false,
+        error: 'Cuenta bloqueada por demasiados intentos. Intenta más tarde.',
+        code: 'ACCOUNT_LOCKED'
+      };
+    }
+
+    try {
+      const response = await esmPasskeys.login(dni);
+      if (!response.success) {
+        this.recordFailedAttempt(dni);
+        return response;
+      }
+
+      this.setUser(response.user);
+      this.setSessionToken(response.sessionToken);
+      this.setPasskeySessionToken(response.sessionToken, 'passkey');
+      this.clearFailedAttempts(dni);
+      return response;
+    } catch (error) {
+      console.error('[Auth] Error en login con passkey:', error);
+      return {
+        success: false,
+        error: error.message || 'No se pudo completar la autenticación con passkey.',
+        code: 'PASSKEY_ERROR'
       };
     }
   }
@@ -124,11 +159,36 @@ class ESMAuth {
     localStorage.setItem('esm_session_token', token);
   }
 
+  setPasskeySessionToken(token, method = null) {
+    this.passkeySessionToken = token || null;
+    if (this.passkeySessionToken) {
+      localStorage.setItem('esm_passkey_session_token', this.passkeySessionToken);
+      this.passkeyAuthMethod = method;
+      localStorage.setItem('esm_passkey_auth_method', method || '');
+    } else {
+      localStorage.removeItem('esm_passkey_session_token');
+      this.passkeyAuthMethod = null;
+      localStorage.removeItem('esm_passkey_auth_method');
+    }
+  }
+
+  getPasskeySessionToken() {
+    return this.passkeySessionToken;
+  }
+
+  getPasskeyAuthMethod() {
+    return this.passkeyAuthMethod;
+  }
+
   /**
    * Cargar token de sesión
    */
   loadSessionToken() {
     return localStorage.getItem('esm_session_token');
+  }
+
+  loadPasskeySessionToken() {
+    return localStorage.getItem('esm_passkey_session_token');
   }
 
   /**
@@ -137,6 +197,7 @@ class ESMAuth {
   clearSessionToken() {
     this.sessionToken = null;
     localStorage.removeItem('esm_session_token');
+    this.setPasskeySessionToken(null);
   }
 
   /**

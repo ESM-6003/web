@@ -32,6 +32,22 @@ class ESMHomeModule {
             `).join('')}
           </div>
 
+          ${esmPasskeys.isSupported() ? `
+            <section class="card passkey-card">
+              <div class="card-body">
+                <h3>Acceso con passkey</h3>
+                <p class="text-secondary">
+                  Usa la autenticación del teléfono (huella, rostro o clave del dispositivo).
+                  La aplicación no recibe ni guarda tus datos biométricos.
+                </p>
+                <button id="btn-register-passkey" class="btn btn-primary">
+                  Configurar este dispositivo
+                </button>
+                <p id="passkey-status" class="text-secondary mt-md" role="status"></p>
+              </div>
+            </section>
+          ` : ''}
+
           <div class="home-info">
             <div class="card">
               <div class="card-header">
@@ -60,6 +76,62 @@ class ESMHomeModule {
 
   init() {
     this.setupStyles();
+    const passkeyButton = document.getElementById('btn-register-passkey');
+    if (passkeyButton) {
+      passkeyButton.addEventListener('click', () => this.registerPasskey());
+      this.updatePasskeyStatus();
+    }
+  }
+
+  async updatePasskeyStatus() {
+    const status = document.getElementById('passkey-status');
+    const button = document.getElementById('btn-register-passkey');
+    if (!status || !button) return;
+
+    if (!esmAuth.getPasskeySessionToken()) {
+      status.textContent =
+        'El servidor aún no habilitó passkeys para esta cuenta. El acceso con PIN sigue disponible; consulta a administración para activar passkeys.';
+      button.disabled = true;
+      return;
+    }
+
+    if (esmAuth.getPasskeyAuthMethod() !== 'pin') {
+      status.textContent =
+        'Para agregar una passkey, cierra sesión y vuelve a iniciar con DNI y PIN.';
+      button.disabled = true;
+      return;
+    }
+
+    try {
+      const registered = await esmPasskeys.hasCredential();
+      status.textContent = registered
+        ? 'Este dispositivo ya tiene una passkey registrada. Puedes agregar otro dispositivo.'
+        : 'Configura una passkey para iniciar sesión y fichar con este dispositivo.';
+      button.textContent = registered ? 'Agregar otro dispositivo' : 'Configurar este dispositivo';
+    } catch (error) {
+      status.textContent = error.message;
+      button.disabled = true;
+    }
+  }
+
+  async registerPasskey() {
+    const button = document.getElementById('btn-register-passkey');
+    const status = document.getElementById('passkey-status');
+    if (!button || !status) return;
+
+    button.disabled = true;
+    status.textContent = 'Sigue las indicaciones del teléfono para configurar la passkey.';
+    try {
+      const result = await esmPasskeys.register();
+      status.textContent = result.message;
+      esmUtils.showToast(result.message, 'success');
+    } catch (error) {
+      status.textContent = error.message;
+      esmUtils.showToast(error.message, 'error');
+    } finally {
+      button.disabled = false;
+      await this.updatePasskeyStatus();
+    }
   }
 
   getRoleLabel(role) {
@@ -184,6 +256,10 @@ class ESMHomeModule {
 
       .home-info {
         margin-top: var(--spacing-xl);
+      }
+
+      .passkey-card {
+        margin-bottom: var(--spacing-xl);
       }
 
       .home-info .card-body p {

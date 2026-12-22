@@ -41,7 +41,7 @@ class ESMFichajePersonalModule {
                   <ul style="margin-left: 20px; margin-top: 8px;">
                     <li>Asegúrate de estar dentro del radio de la institución</li>
                     <li>La ubicación será validada automáticamente</li>
-                    <li>Se utilizará tu PIN para confirmar la operación</li>
+                    <li>Confirma la operación con passkey o PIN</li>
                   </ul>
                 </div>
               </div>
@@ -131,7 +131,7 @@ class ESMFichajePersonalModule {
       this.locationData = locationResult;
 
       // Mostrar confirmación de PIN
-      this.showPinConfirmation(tipo, locationResult);
+      await this.showPinConfirmation(tipo, locationResult);
     } catch (error) {
       console.error('[Fichaje Personal] Error:', error);
       esmUtils.showToast('Error al obtener ubicación', 'error');
@@ -141,7 +141,7 @@ class ESMFichajePersonalModule {
     }
   }
 
-  showPinConfirmation(tipo, locationData) {
+  async showPinConfirmation(tipo, locationData) {
     const user = esmAuth.getUser();
     const confirmed = confirm(
       `📍 Ubicación: ${locationData.accuracy}m de precisión\n\n` +
@@ -153,11 +153,68 @@ class ESMFichajePersonalModule {
       return;
     }
 
-    // Solicitar PIN
-    this.showPinPrompt(tipo, locationData);
+    let hasPasskey = false;
+    try {
+      hasPasskey = await esmPasskeys.hasCredential();
+    } catch (error) {
+      const usePin = confirm(
+        `No se pudo comprobar el acceso con passkey (${error.message}). ` +
+        '¿Quieres continuar con tu PIN?'
+      );
+      if (usePin) await this.showPinPrompt(tipo, locationData);
+      return;
+    }
+
+    if (hasPasskey) {
+      const usePasskey = confirm(
+        'Confirma el fichaje con la autenticación de tu teléfono. ' +
+        'Pulsa Cancelar para usar tu PIN en su lugar.'
+      );
+      if (usePasskey) {
+        await this.submitFichajeWithPasskey(tipo, locationData);
+        return;
+      }
+    }
+
+    await this.showPinPrompt(tipo, locationData);
   }
 
-  showPinPrompt(tipo, locationData) {
+  async submitFichajeWithPasskey(tipo, locationData) {
+    this.isLoading = true;
+    app.showLoading(true);
+
+    try {
+      const result = await esmPasskeys.authenticateAttendance({
+        tipo,
+        lat: locationData.latitude,
+        lng: locationData.longitude,
+        accuracy: locationData.accuracy
+      });
+
+      if (result.success) {
+        this.showSuccessResult(result, tipo);
+      } else {
+        this.showErrorResult(result);
+      }
+    } catch (error) {
+      console.error('[Fichaje Personal] Error con passkey:', error);
+      app.showLoading(false);
+      const usePin = confirm(
+        `No se pudo completar la autenticación con passkey (${error.message}). ` +
+        '¿Quieres continuar con tu PIN?'
+      );
+      if (usePin) {
+        await this.showPinPrompt(tipo, locationData);
+      } else {
+        this.showErrorResult({ error: 'Fichaje cancelado; no se registró ninguna marcación.' });
+      }
+    } finally {
+      this.isLoading = false;
+      app.showLoading(false);
+    }
+  }
+
+  async showPinPrompt(tipo, locationData) {
     const user = esmAuth.getUser();
     const pinPrompt = prompt(`Ingresa tu PIN (6 dígitos) para confirmar el ${tipo}:`);
 
@@ -172,7 +229,7 @@ class ESMFichajePersonalModule {
       return;
     }
 
-    this.submitFichaje(tipo, user.dni, pinPrompt, locationData);
+    await this.submitFichaje(tipo, user.dni, pinPrompt, locationData);
   }
 
   async submitFichaje(tipo, dni, pin, locationData) {

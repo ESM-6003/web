@@ -344,7 +344,7 @@ class ESMLoginModule {
       <div class="login-container">
         <div class="login-card">
           <div class="login-header">
-            <img src="img/icon-192.png" alt="Logo ESM" class="login-logo">
+            <img src="img/icon-192.svg" alt="Logo ESM" class="login-logo">
             <h1>Escuela Superior de Música</h1>
             <p class="text-secondary">Sistema de Gestión - Salta</p>
           </div>
@@ -381,6 +381,11 @@ class ESMLoginModule {
             <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-login">
               Iniciar Sesión
             </button>
+            ${esmPasskeys.isSupported() ? `
+              <button type="button" class="btn btn-secondary btn-lg btn-block mt-md" id="btn-passkey-login">
+                Ingresar con huella, rostro o clave del dispositivo
+              </button>
+            ` : ''}
 
             <div id="login-errors" class="alert alert-danger" style="display: none;"></div>
             <div id="login-info" class="alert alert-info" style="display: none;"></div>
@@ -401,6 +406,9 @@ class ESMLoginModule {
   init() {
     const form = document.getElementById('login-form');
     form.addEventListener('submit', (e) => this.handleLogin(e));
+    document.getElementById('btn-passkey-login')?.addEventListener('click', () => {
+      this.handlePasskeyLogin();
+    });
 
     // Enfocar DNI
     document.getElementById('dni').focus();
@@ -430,7 +438,9 @@ class ESMLoginModule {
 
     this.isLoading = true;
     const btn = document.getElementById('btn-login');
+    const passkeyBtn = document.getElementById('btn-passkey-login');
     btn.disabled = true;
+    if (passkeyBtn) passkeyBtn.disabled = true;
     btn.textContent = 'Iniciando sesión...';
 
     try {
@@ -464,6 +474,48 @@ class ESMLoginModule {
       this.isLoading = false;
       btn.disabled = false;
       btn.textContent = 'Iniciar Sesión';
+      if (passkeyBtn) passkeyBtn.disabled = false;
+    }
+  }
+
+  async handlePasskeyLogin() {
+    if (this.isLoading) return;
+
+    const dniInput = document.getElementById('dni');
+    const dniValidation = esmUtils.validateDNI(dniInput.value);
+    if (!dniValidation.valid) {
+      document.getElementById('dni-error').textContent = dniValidation.error;
+      dniInput.focus();
+      return;
+    }
+
+    this.isLoading = true;
+    const passkeyBtn = document.getElementById('btn-passkey-login');
+    const pinBtn = document.getElementById('btn-login');
+    const errorDiv = document.getElementById('login-errors');
+    passkeyBtn.disabled = true;
+    pinBtn.disabled = true;
+    passkeyBtn.textContent = 'Esperando autenticación del dispositivo...';
+    errorDiv.style.display = 'none';
+
+    try {
+      const result = await esmAuth.loginWithPasskey(dniInput.value);
+      if (!result.success) {
+        errorDiv.textContent = result.error;
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      esmUtils.showToast('¡Bienvenido! ' + result.user.nombre, 'success');
+      setTimeout(() => {
+        window.location.hash = '#/home';
+        app.showHomeModule();
+      }, 500);
+    } finally {
+      this.isLoading = false;
+      passkeyBtn.disabled = false;
+      passkeyBtn.textContent = 'Ingresar con huella, rostro o clave del dispositivo';
+      pinBtn.disabled = false;
     }
   }
 
