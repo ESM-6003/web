@@ -44,7 +44,8 @@
     .correlativas { font-size: 13px; padding: 8px 11px; }
     .libreta-slot { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #faf9f6; }
     .libreta-slot img { max-width: 100%; max-height: 180px; margin-top: 8px; border-radius: 8px; }
-    #aceptar[aria-pressed="true"] { background: #edf6ee; color: #1f5a2a; border-color: #8bbf93; }
+    .aceptacion { flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
+    .aceptacion input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
     [hidden] { display: none !important; }
     .trampa { position: absolute; left: -9999px; }
 </style>
@@ -149,7 +150,10 @@
                 En caso de comprobarse la falsedad o invalidez de alguno de ellos, quedaré inhabilitado/a para rendir el examen correspondiente. 
                 Si la irregularidad fuera detectada con posterioridad a su realización, el examen perderá automáticamente su validez.
             </div>
-            <button type="button" class="sec" id="aceptar" aria-pressed="false" style="margin-top:10px">Estoy de acuerdo</button>
+            <label class="aceptacion">
+                <input type="checkbox" id="aceptar" required>
+                Estoy de acuerdo
+            </label>
         </div>
 
         <input class="trampa" type="text" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -463,10 +467,8 @@ $("copiarCbu").onclick = async e => {
     setTimeout(() => e.target.textContent = "Copiar", 1800);
 };
 
-$("aceptar").addEventListener("click", e => {
-    aceptaDeclaracion = !aceptaDeclaracion;
-    e.currentTarget.setAttribute("aria-pressed", String(aceptaDeclaracion));
-    e.currentTarget.textContent = aceptaDeclaracion ? "Estoy de acuerdo ✓" : "Estoy de acuerdo";
+$("aceptar").addEventListener("change", e => {
+    aceptaDeclaracion = e.currentTarget.checked;
 });
 
 // ---- Comprobante: se achica en el navegador para que el envío sea liviano ----
@@ -691,8 +693,7 @@ $("form").addEventListener("submit", async e => {
         $("form").reset(); comprobante = null; $("previews").innerHTML = "";
         fotosLibreta = {}; aceptaDeclaracion = false;
         materiasSeleccionadas = [];
-        $("aceptar").setAttribute("aria-pressed", "false");
-        $("aceptar").textContent = "Estoy de acuerdo";
+        $("aceptar").checked = false;
         selC.dispatchEvent(new Event("change"));
         $("estadoLegajo").textContent = "Si estás inscripto/a, completamos tus datos con el legajo.";
     } catch (err) {
